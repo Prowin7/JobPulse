@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Poll ATS job boards, find new-grad / entry-level SWE postings, WhatsApp the new ones.
+Poll ATS job boards, find new-grad / entry-level SWE postings, Telegram the new ones.
 
-Run:  python3 poll.py            -> live, sends WhatsApp
+Run:  python3 poll.py            -> live, sends Telegram message
       python3 poll.py --dry-run  -> prints what it *would* send, sends nothing
 """
 
@@ -13,7 +13,6 @@ import pathlib
 import re
 import sys
 import time
-import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
@@ -140,30 +139,29 @@ def wanted(job):
     return True
 
 
-# ---------------------------------------------------------------- whatsapp
+# ---------------------------------------------------------------- telegram
 
-def send_whatsapp(text, dry_run=False):
+def send_telegram(text, dry_run=False):
     if dry_run:
         print("--- WOULD SEND ---")
         print(text)
         print()
         return True
 
-    phone = os.environ.get("WHATSAPP_PHONE", "").strip()
-    key = os.environ.get("CALLMEBOT_KEY", "").strip()
-    if not phone or not key:
-        print("ERROR: WHATSAPP_PHONE / CALLMEBOT_KEY not set", file=sys.stderr)
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat_id:
+        print("ERROR: TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set", file=sys.stderr)
         return False
 
-    url = (
-        "https://api.callmebot.com/whatsapp.php"
-        f"?phone={urllib.parse.quote(phone)}"
-        f"&text={urllib.parse.quote(text)}"
-        f"&apikey={urllib.parse.quote(key)}"
-    )
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
     for attempt in range(3):
         try:
-            r = requests.get(url, timeout=40)
+            r = requests.post(
+                url,
+                data={"chat_id": chat_id, "text": text, "disable_web_page_preview": True},
+                timeout=40,
+            )
             if r.status_code == 200:
                 return True
             print(f"  send failed ({r.status_code}), retrying...", file=sys.stderr)
@@ -213,13 +211,13 @@ def main():
                f"{sum(len(v) for k, v in COMPANIES.items() if not k.startswith('_'))} boards, "
                f"{len(matched)} matching roles baselined. "
                f"You'll get a ping for every new one from here on.")
-        send_whatsapp(msg, args.dry_run)
+        send_telegram(msg, args.dry_run)
     else:
         cap = CONFIG.get("max_individual_messages", 12)
         individual, overflow = new[:cap], new[cap:]
 
         for j in individual:
-            if send_whatsapp(format_job(j), args.dry_run):
+            if send_telegram(format_job(j), args.dry_run):
                 seen[j["uid"]] = now
             time.sleep(1 if args.dry_run else 5)
 
@@ -227,7 +225,7 @@ def main():
             lines = [f"+ {len(overflow)} more new roles:"]
             for j in overflow[:40]:
                 lines.append(f"- {j['title']} @ {j['company']}\n  {j['url']}")
-            if send_whatsapp("\n".join(lines), args.dry_run):
+            if send_telegram("\n".join(lines), args.dry_run):
                 for j in overflow:
                     seen[j["uid"]] = now
 

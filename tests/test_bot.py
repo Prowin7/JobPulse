@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Offline test suite. No network, no WhatsApp sends.
+Offline test suite. No network, no Telegram sends.
 
     python3 tests/test_bot.py
 
@@ -98,7 +98,7 @@ def test_flow():
     def run(batch):
         sent = []
         poll.fetch_all = lambda: (batch, [])
-        poll.send_whatsapp = lambda text, dry=False: (sent.append(text), True)[1]
+        poll.send_telegram = lambda text, dry=False: (sent.append(text), True)[1]
         poll.time.sleep = lambda s: None
         sys.argv = ["poll.py"]
         poll.main()

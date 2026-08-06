@@ -5,7 +5,7 @@ Guidance for Claude Code working in this repo.
 ## What this is
 
 A personal job-alert bot. It watches public ATS job boards and sends the owner a
-WhatsApp message for every new new-grad / entry-level software engineering role.
+Telegram message for every new new-grad / entry-level software engineering role.
 Runs entirely on GitHub Actions cron. No server, no database.
 
 Owner: Praveen, a final-year student applying to entry-level SWE roles. The bot's
@@ -16,7 +16,7 @@ pool fills up. Optimise for that.
 
 ```
 discover.py  (every 6h)   dorks -> finds COMPANIES  -> companies.json
-poll.py      (every 20m)  ATS APIs -> finds JOBS    -> seen.json + WhatsApp
+poll.py      (every 20m)  ATS APIs -> finds JOBS    -> seen.json + Telegram
 ```
 
 **Do not merge these or make the dork the alert trigger.** Search engines index a
@@ -51,17 +51,18 @@ There is no linter or build step. Python 3.12, two deps (`requests`, `ddgs`).
 
 - **Never change the `uid` format** (`gh:<slug>:<id>`, `lv:…`, `ab:…`). Every existing
   key in `seen.json` would stop matching and the owner gets hundreds of duplicate
-  WhatsApp messages in one run.
+  Telegram messages in one run.
 - **Keep the first-run baseline branch.** When `seen.json` is absent, `poll.py` marks
   everything currently open as seen and sends a single "bot is live" message. Removing
   this turns the first run into a several-hundred-message flood.
 - **`seen.json` must stay committed.** It is the only persistent state. Do not add it
   to `.gitignore`; do not let a workflow edit skip the commit step.
-- **Secrets come from env only** (`WHATSAPP_PHONE`, `CALLMEBOT_KEY`). Never inline a
-  key, never log the full CallMeBot URL — the API key is a query parameter.
-- **Respect the send delay.** 5s between WhatsApp calls, and `max_individual_messages`
-  caps individual pings before overflow rolls into one digest. CallMeBot is a free
-  hobby service and will throttle or drop messages if hammered.
+- **Secrets come from env only** (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`). Never
+  inline a token, never log the full request — the bot token is effectively a
+  credential.
+- **Respect the send delay.** 5s between Telegram calls, and `max_individual_messages`
+  caps individual pings before overflow rolls into one digest — Telegram has no hard
+  cap but there's no reason to hammer it.
 - **Filters live in `config.json`, not in code.** Adding a hardcoded title rule to
   `poll.py` puts it somewhere the owner can't find or change.
 
@@ -93,7 +94,8 @@ matching URL pattern to `SLUG_PATTERNS` and a validator to `VALIDATORS` in
 
 ## Delivery channel
 
-CallMeBot — free, self-messages only, no uptime guarantee, and their bot sometimes
-hits capacity. If it becomes unreliable, replacing `send_whatsapp()` with a Telegram
-Bot API call is a contained change: same signature, same call sites, and Telegram
-has no capacity limit. Prefer that over adding a paid provider unless asked.
+Telegram Bot API (`send_telegram()` in `poll.py`), chosen over the original CallMeBot
+WhatsApp integration because CallMeBot is a free hobby service with no uptime
+guarantee and can sit at capacity for hours. Telegram has no send-capacity limit and
+delivers instantly. Prefer sticking with Telegram over adding a paid provider unless
+asked.

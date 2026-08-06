@@ -1,6 +1,6 @@
-# WhatsApp job alert bot
+# Telegram job alert bot
 
-Pings your WhatsApp every time a new-grad / entry-level software engineering role
+Pings your Telegram every time a new-grad / entry-level software engineering role
 gets posted. One message per job, no repeats, no cap on how many you get.
 
 ## How it works
@@ -10,7 +10,7 @@ Two layers, because they solve different problems:
 | Layer | Runs | Job |
 |---|---|---|
 | `discover.py` | every 6h | Search-engine dorks against `greenhouse.io`, `lever.co`, `ashbyhq.com`. Pulls the company slug out of every result URL, checks the board's public API actually responds, and appends it to `companies.json`. |
-| `poll.py` | every 20 min | Hits each tracked board's public JSON API, filters titles, compares against `seen.json`, WhatsApps anything new. |
+| `poll.py` | every 20 min | Hits each tracked board's public JSON API, filters titles, compares against `seen.json`, Telegrams anything new. |
 
 The reason for the split: **search engines index a job page days after it goes up.**
 If the dork were the alert trigger, you'd hear about roles late. So the dork only
@@ -24,13 +24,18 @@ Dead slugs get pruned automatically.
 
 ## Setup
 
-### 1. Get your CallMeBot key (~3 min)
+### 1. Create a Telegram bot and get your chat ID (~3 min)
 
-1. Save **+34 644 78 13 70** to your phone contacts (any name).
-2. WhatsApp that contact the exact message: `I allow callmebot to send me messages`
-3. You'll get a reply: *"API Activated for your phone number. Your APIKEY is 123123"*.
+1. In Telegram, message **@BotFather** → `/newbot` → follow the prompts. You'll
+   get a token that looks like `123456789:AAExxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`.
+2. Message your new bot anything (e.g. "hi") so it has a chat to reply into —
+   bots can't message you first.
+3. Get your chat ID: open
+   `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser (swap in your
+   token) and read `"chat":{"id":...}` from the JSON. That number is your
+   `TELEGRAM_CHAT_ID`.
 
-If nothing arrives in 2 minutes, their bot is at capacity — try again after 24h.
+No approval wait, no capacity limit — the message lands as soon as you hit send.
 
 ### 2. Put this folder in a GitHub repo
 
@@ -50,8 +55,8 @@ Repo → Settings → Secrets and variables → Actions → New repository secre
 
 | Name | Value |
 |---|---|
-| `WHATSAPP_PHONE` | your number with country code, e.g. `+919876543210` |
-| `CALLMEBOT_KEY` | the API key from step 1 |
+| `TELEGRAM_BOT_TOKEN` | the token from step 1 |
+| `TELEGRAM_CHAT_ID` | the chat ID from step 1 |
 
 ### 4. Enable and kick it off
 
@@ -103,9 +108,6 @@ python3 discover.py --dry-run   # runs the dorks, doesn't write companies.json
   won't bite you while it's running.
 - **DuckDuckGo rate-limits.** If discovery gets throttled it logs and skips that
   query. Polling is unaffected, so you keep getting alerts either way.
-- **CallMeBot is a free hobby service** with no uptime guarantee, and only messages
-  your own number. If it goes down, swap `send_whatsapp()` in `poll.py` for a
-  Telegram bot call — that's a ~5 line change and Telegram has no capacity limits.
 - **Coverage is Greenhouse + Lever + Ashby only.** That's most startups and mid-size
   tech. It does *not* cover Workday, Taleo, SuccessFactors, or LinkedIn-native posts.
   Workday is doable but every tenant has a different endpoint.
