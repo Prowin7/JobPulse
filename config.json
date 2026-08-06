@@ -69,7 +69,7 @@
     "summer analyst"
   ],
 
-  "location_include": [],
+  "location_include": ["india", "bangalore", "bengaluru", "hyderabad", "pune", "chennai", "gurgaon", "gurugram", "noida", "mumbai", "delhi", "remote"],
   "_location_note": "Empty = alert on every location. To restrict, e.g.: [\"india\", \"bangalore\", \"bengaluru\", \"hyderabad\", \"remote\"]",
 
   "max_individual_messages": 12,
