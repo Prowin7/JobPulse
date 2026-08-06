@@ -1,0 +1,97 @@
+{
+  "_comment": "Edit this file to change what you get alerted about. Everything else is automatic.",
+
+  "include_internships": false,
+
+  "title_include": [
+    "new grad",
+    "new graduate",
+    "university grad",
+    "campus hire",
+    "graduate engineer",
+    "graduate software",
+    "grad software",
+    "fresher",
+    "entry.level",
+    "early career",
+    "early.in.career",
+    "associate software engineer",
+    "associate engineer",
+    "junior software",
+    "junior developer",
+    "software engineer i\\b",
+    "software engineer 1\\b",
+    "software development engineer i\\b",
+    "sde\\s*-?\\s*1\\b",
+    "sde\\s*-?\\s*i\\b",
+    "swe\\s*-?\\s*1\\b",
+    "swe\\s*-?\\s*i\\b",
+    "engineer\\s*-?\\s*i\\b",
+    "trainee",
+    "apprentice",
+    "rotational engineer",
+    "member of technical staff 1",
+    "mts\\s*-?\\s*1\\b"
+  ],
+
+  "title_exclude": [
+    "senior",
+    "\\bsr\\.?\\b",
+    "(?<!technical )\\bstaff\\b",
+    "principal",
+    "\\blead\\b",
+    "manager",
+    "director",
+    "head of",
+    "\\bvp\\b",
+    "vice president",
+    "distinguished",
+    "architect",
+    "\\bii\\b",
+    "\\biii\\b",
+    "\\biv\\b",
+    "engineer 2\\b",
+    "engineer 3\\b",
+    "sde\\s*-?\\s*2\\b",
+    "sde\\s*-?\\s*3\\b",
+    "swe\\s*-?\\s*2\\b",
+    "\\bm\\d\\b",
+    "sales",
+    "marketing",
+    "recruiter",
+    "account executive"
+  ],
+
+  "internship_include": [
+    "intern\\b",
+    "internship",
+    "\\bco-?op\\b",
+    "summer analyst"
+  ],
+
+  "location_include": [],
+  "_location_note": "Empty = alert on every location. To restrict, e.g.: [\"india\", \"bangalore\", \"bengaluru\", \"hyderabad\", \"remote\"]",
+
+  "max_individual_messages": 12,
+  "_max_note": "If a single run finds more new jobs than this, the overflow is rolled into one digest message instead of N separate pings.",
+
+  "seen_retention_days": 60,
+
+  "discovery": {
+    "enabled": true,
+    "queries": [
+      "site:job-boards.greenhouse.io (\"new grad\" OR \"graduate engineer\" OR \"entry level\") software engineer",
+      "site:boards.greenhouse.io (\"new grad\" OR \"university graduate\") software engineer",
+      "site:job-boards.greenhouse.io (\"software engineer i\" OR \"sde 1\" OR \"associate software engineer\")",
+      "site:jobs.lever.co (\"new grad\" OR \"graduate engineer\" OR \"entry level\") software engineer",
+      "site:jobs.lever.co (\"associate software engineer\" OR \"software engineer 1\" OR \"fresher\")",
+      "site:jobs.ashbyhq.com (\"new grad\" OR \"graduate engineer\" OR \"entry level\") software engineer",
+      "site:jobs.ashbyhq.com (\"associate software engineer\" OR \"software engineer i\")",
+      "site:job-boards.greenhouse.io software engineer India graduate",
+      "site:jobs.lever.co software engineer Bangalore graduate",
+      "site:jobs.ashbyhq.com software engineer India entry level"
+    ],
+    "results_per_query": 30,
+    "delay_between_queries_sec": 4
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "_comment": "Seed list. discover.py adds new companies here automatically and prunes dead slugs. You can hand-add any slug you spot.",
+  "greenhouse": [
+    "stripe",
+    "databricks",
+    "figma",
+    "airbnb",
+    "robinhood",
+    "doordash",
+    "coinbase",
+    "gitlab",
+    "cloudflare",
+    "dropbox",
+    "asana",
+    "twilio",
+    "atlassian",
+    "samsara",
+    "affirm",
+    "sofi",
+    "instacart",
+    "flexport",
+    "benchling",
+    "verkada"
+  ],
+  "lever": [
+    "rippling",
+    "plaid",
+    "attentivemobile",
+    "netflix",
+    "voleon",
+    "ripple",
+    "kraken",
+    "leverdemo"
+  ],
+  "ashby": [
+    "ramp",
+    "linear",
+    "vanta",
+    "openai",
+    "anthropic",
+    "deel",
+    "mercury",
+    "clickhouse",
+    "posthog",
+    "replit",
+    "runway",
+    "notion"
+  ]
+}
