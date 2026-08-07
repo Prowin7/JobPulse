@@ -27,6 +27,32 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      # Tectonic renders the tailored resume PDF. The binary is ~25MB and the
+      # font/package files it pulls on first use are cached, so a warm run adds
+      # only a few seconds.
+      - name: Cache tectonic
+        id: tectonic-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/bin/tectonic
+            ~/.cache/Tectonic
+          key: tectonic-v1-${{ runner.os }}
+
+      - name: Install tectonic
+        if: steps.tectonic-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.local/bin
+          cd ~/.local/bin
+          curl -fsSL https://drop-sh.fullyjustified.net | sh
+          ./tectonic --version
+
+      - name: Warm the LaTeX package cache
+        run: |
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          export PATH="$HOME/.local/bin:$PATH"
+          tectonic --version
+
       - name: Check for new postings
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

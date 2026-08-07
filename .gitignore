@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .env
 .DS_Store
+
+# tailored resumes are build artifacts, rebuilt per job
+resume/out/
+.venv/

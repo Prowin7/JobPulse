@@ -1,0 +1,156 @@
+%-------------------------------------------------------------
+% GENERATED FILE -- do not hand-edit. Produced by tailor.py.
+% Source of truth: profile.json (facts) + taxonomy.json (JD vocabulary).
+% Font: XCharter. ATS: single column, standard headings, no images.
+%-------------------------------------------------------------
+\documentclass[letterpaper,10pt]{article}
+
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage{iftex}
+\usepackage{etoolbox}
+\usepackage{XCharter}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \input{glyphtounicode}
+  \pdfgentounicode=1
+\fi
+\newcommand{\icoPhone}{}
+\newcommand{\icoMail}{}
+
+\definecolor{ink}{HTML}{111111}
+\definecolor{accent}{HTML}{1F3A5F}
+\definecolor{bar}{HTML}{2E5C8A}
+\definecolor{barb}{HTML}{6E93BF}
+\definecolor{barc}{HTML}{B9C9DC}
+\definecolor{rulegray}{HTML}{D8D8D8}
+
+\pagestyle{fancy}\fancyhf{}\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1.0in}
+\addtolength{\topmargin}{-0.55in}
+\addtolength{\textheight}{1.1in}
+
+\urlstyle{same}
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+\color{ink}
+
+\titleformat{\section}{\vspace{-5pt}\scshape\raggedright\large\bfseries\color{accent}}
+  {}{0em}{}[\color{rulegray}\titlerule\vspace{-5pt}]
+
+\newcommand{\resumeSubheading}[4]{%
+  \vspace{-1pt}\item
+  \begin{tabular*}{1.0\textwidth}[t]{l@{\extracolsep{\fill}}r}
+    \textbf{#1} & \textbf{\small #2} \\
+    \textit{\small#3} & \textit{\small #4} \\
+  \end{tabular*}\vspace{-6pt}}
+
+\newcommand{\resumeProjectHeading}[2]{%
+  \item
+  \begin{tabular*}{1.0\textwidth}{l@{\extracolsep{\fill}}r}
+    \small#1 & \textbf{\small #2}\\
+  \end{tabular*}\vspace{-6pt}}
+
+\renewcommand\labelitemi{$\vcenter{\hbox{\tiny$\bullet$}}$}
+\newcommand{\listStart}{\begin{itemize}[leftmargin=0.0in,label={}]}
+\newcommand{\listEnd}{\end{itemize}}
+\newcommand{\bulletsStart}{\begin{itemize}[label={\small$\bullet$},leftmargin=0.15in,itemsep=0pt,parsep=0pt,topsep=0.5pt]}
+\newcommand{\bulletsEnd}{\end{itemize}}
+\newcommand{\skillLine}[2]{\item\small{\textbf{#1:} #2}\vspace{0pt}}
+\newcommand{\hdrsep}{\hspace{0.45em}$\vcenter{\hbox{\tiny$\bullet$}}$\hspace{0.45em}}
+
+\newcommand{\gbar}[3]{%
+  \makebox[0.98in][l]{\footnotesize #1}%
+  \textcolor{bar}{\rule[0.15ex]{#2}{5pt}}\hspace{0.4em}{\footnotesize #3}\par\vspace{1pt}}
+\newcommand{\sbar}[2]{\textcolor{#1}{\rule[0.15ex]{#2}{8pt}}}
+\newcommand{\key}[2]{\textcolor{#1}{\rule[0.15ex]{6pt}{6pt}}\,{\footnotesize #2}}
+
+\begin{document}
+\linespread{{{LINESPREAD}}}
+\vspace*{-4mm}
+
+%-----------HEADING-----------
+\begin{center}
+  {\Huge \scshape {{NAME}}}\\[2pt]
+  {\small {{SUBTITLE}}}\\[3pt]
+  \small
+  {{PHONE}} \hdrsep
+  \href{mailto:{{EMAIL}}}{{{EMAIL}}} \hdrsep
+  \href{{{LINKEDIN}}}{LinkedIn} \hdrsep
+  \href{{{GITHUB}}}{GitHub} \hdrsep
+  \href{{{SITE}}}{{{SITE_LABEL}}}
+\end{center}
+\vspace{-5mm}
+
+%-----------SUMMARY-----------
+\section{Summary}
+\vspace{1pt}
+\small {{SUMMARY}}
+\vspace{-2mm}
+
+%-----------EXPERIENCE-----------
+\section{Experience}
+\listStart
+{{EXPERIENCE}}
+\listEnd
+\vspace{-6mm}
+
+%-----------PROJECTS-----------
+\section{Projects}
+\listStart
+\vspace{-1mm}
+{{PROJECTS}}
+\listEnd
+\vspace{-3mm}
+
+%-----------CODE FOOTPRINT (GRAPHS)-----------
+\section{Code Footprint \& Depth}
+\vspace{1pt}
+\noindent{\footnotesize\textbf{Shipped code by language} (36{,}000+ lines, 2026):}\par\vspace{2pt}
+\noindent{{STACKBAR}}\par\vspace{2pt}
+\noindent{{STACKKEY}}
+\vspace{0.6mm}
+
+\noindent
+\begin{minipage}[t]{0.485\textwidth}
+\noindent{\footnotesize\textbf{Production commits authored (2026)}}\par\vspace{2.5pt}
+{{COMMITBARS}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\noindent{\footnotesize\textbf{Depth by area}}\par\vspace{2.5pt}
+{{DEPTHBARS}}
+\end{minipage}
+\vspace{-2.5mm}
+
+%-----------SKILLS-----------
+\section{Technical Skills}
+\begin{itemize}[leftmargin=0.0in,label={},itemsep=0pt,parsep=0pt,topsep=0pt]
+{{SKILLS}}
+\end{itemize}
+\vspace{-5mm}
+
+%-----------EDUCATION-----------
+\section{Education}
+\listStart
+{{EDUCATION}}
+\listEnd
+\vspace{-7pt}
+
+%-----------PROFILES-----------
+\section{Coding Profiles}
+\vspace{1pt}
+\small {{PROFILES}}
+
+\end{document}

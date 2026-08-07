@@ -26,6 +26,15 @@ SEEN_PATH = ROOT / "seen.json"
 UA = {"User-Agent": "Mozilla/5.0 (compatible; personal-job-alert/1.0)"}
 TIMEOUT = 25
 
+# ---- resume tailoring (optional: without tectonic installed we still alert) ----
+RESUME_OUT = ROOT / "resume" / "out"
+sys.path.insert(0, str(ROOT / "resume"))
+try:
+    import tailor
+except Exception as _e:                      # pragma: no cover
+    tailor = None
+    print(f"resume tailoring disabled ({_e})", file=sys.stderr)
+
 
 # ---------------------------------------------------------------- fetchers
 # Each returns a list of normalised dicts:
@@ -171,6 +180,40 @@ def send_telegram(text, dry_run=False):
     return False
 
 
+def send_telegram_document(path, caption, dry_run=False):
+    """Send the tailored PDF as a document, with the job details as its caption."""
+    if dry_run:
+        print("--- WOULD SEND DOCUMENT ---")
+        print(f"{path.name}  ({path.stat().st_size // 1024} KB)")
+        print(caption)
+        print()
+        return True
+
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat_id:
+        print("ERROR: TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set", file=sys.stderr)
+        return False
+
+    url = f"https://api.telegram.org/bot{token}/sendDocument"
+    for attempt in range(3):
+        try:
+            with open(path, "rb") as fh:
+                r = requests.post(
+                    url,
+                    data={"chat_id": chat_id, "caption": caption[:1024]},
+                    files={"document": (path.name, fh, "application/pdf")},
+                    timeout=90,
+                )
+            if r.status_code == 200:
+                return True
+            print(f"  document send failed ({r.status_code}), retrying...", file=sys.stderr)
+        except Exception as e:
+            print(f"  document send error ({e}), retrying...", file=sys.stderr)
+        time.sleep(8 * (attempt + 1))
+    return False
+
+
 def format_job(job):
     loc = job["location"] or "location n/a"
     return (
@@ -178,6 +221,40 @@ def format_job(job):
         f"{job['company'].replace('-', ' ').title()} - {loc}\n"
         f"{job['url']}"
     )
+
+
+# ---------------------------------------------------------------- delivery
+
+def deliver(job, dry_run=False):
+    """One new posting -> one Telegram message carrying a resume tailored to it.
+
+    If tailoring fails for any reason the plain alert still goes out: an
+    unreadable JD page must never cost you the alert itself.
+    """
+    text = format_job(job)
+    if tailor is None:
+        return send_telegram(text, dry_run)
+
+    try:
+        r = tailor.build(
+            job["url"],
+            company=job["company"].replace("-", " ").title(),
+            role=job["title"],
+            out_dir=RESUME_OUT,
+        )
+    except Exception as e:
+        print(f"  resume skipped ({type(e).__name__}: {e})", file=sys.stderr)
+        return send_telegram(text + "\n\n(no tailored resume - JD unreadable)", dry_run)
+
+    caption = f"{text}\n\nATS match: {r['coverage']:.0f}%"
+    if r["matched"]:
+        caption += f"\nHits: {', '.join(r['matched'][:6])}"
+    if r["gaps"]:
+        caption += f"\nGaps: {', '.join(r['gaps'][:4])}"
+
+    if send_telegram_document(r["pdf"], caption, dry_run):
+        return True
+    return send_telegram(text, dry_run)      # last resort: never drop the alert
 
 
 # ---------------------------------------------------------------- main
@@ -217,7 +294,7 @@ def main():
         individual, overflow = new[:cap], new[cap:]
 
         for j in individual:
-            if send_telegram(format_job(j), args.dry_run):
+            if deliver(j, args.dry_run):
                 seen[j["uid"]] = now
             time.sleep(1 if args.dry_run else 5)
 
