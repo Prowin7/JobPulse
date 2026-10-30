@@ -302,7 +302,14 @@ def deliver(job, dry_run=False):
             alert_sent = send_telegram(text + "\n\n(no tailored resume - JD unreadable)", dry_run)
         return alert_sent
 
-    caption = f"{text}\n\nATS match: {r['coverage']:.0f}%"
+    # Deliberately does not start with "NEW:" - that marker means "job description"
+    # to the phone automation, and the PDF caption must not re-trigger it.
+    caption = (
+        f"TAILORED RESUME: {job['title']}\n"
+        f"{job['company'].replace('-', ' ').title()} - "
+        f"{job['location'] or 'location n/a'}\n"
+        f"{job['url']}\n\nATS match: {r['coverage']:.0f}%"
+    )
     if r["matched"]:
         caption += f"\nHits: {', '.join(r['matched'][:6])}"
     if r["gaps"]:
