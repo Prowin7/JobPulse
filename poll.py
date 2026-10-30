@@ -223,28 +223,84 @@ def format_job(job):
     )
 
 
+# Telegram rejects anything over 4096 characters, so stay a little under.
+MESSAGE_LIMIT = 4000
+
+
+def format_job_with_jd(job, jd_text, max_chars=None):
+    """Header + the JD body, so the whole posting can be copied out of Telegram."""
+    header = format_job(job)
+    body = (jd_text or "").strip()
+    if max_chars is None:
+        max_chars = CONFIG.get("jd_max_chars", 12000)
+    if len(body) > max_chars:
+        body = body[:max_chars].rstrip() + "\n\n[truncated - full JD at the link above]"
+    return f"{header}\n\n{body}" if body else header
+
+
+def split_message(text, limit=MESSAGE_LIMIT):
+    """Break on line/word boundaries so no chunk exceeds Telegram's limit."""
+    chunks = []
+    while len(text) > limit:
+        cut = text.rfind("\n", 0, limit)
+        if cut < limit // 2:
+            cut = text.rfind(" ", 0, limit)
+        if cut < limit // 2:
+            cut = limit
+        chunks.append(text[:cut].rstrip())
+        text = text[cut:].lstrip()
+    if text:
+        chunks.append(text)
+    return chunks or [""]
+
+
+def send_job_alert(job, jd_text, dry_run=False):
+    """The alert itself: header, link, and the full JD in one or more messages."""
+    message = format_job_with_jd(job, jd_text)
+    chunks = split_message(message)
+    for i, chunk in enumerate(chunks, 1):
+        if len(chunks) > 1 and i > 1:
+            chunk = f"({i}/{len(chunks)})\n{chunk}"
+        if not send_telegram(chunk, dry_run):
+            return False
+        if i < len(chunks):
+            time.sleep(1 if dry_run else 5)     # same pace as the main loop
+    return True
+
+
 # ---------------------------------------------------------------- delivery
 
 def deliver(job, dry_run=False):
-    """One new posting -> one Telegram message carrying a resume tailored to it.
+    """One new posting -> the JD as text, then a resume tailored to it.
 
-    If tailoring fails for any reason the plain alert still goes out: an
-    unreadable JD page must never cost you the alert itself.
+    The description goes out first so the alert is useful even if the PDF build
+    fails; an unreadable JD page must never cost you the alert itself.
     """
     text = format_job(job)
     if tailor is None:
         return send_telegram(text, dry_run)
 
+    jd_text = ""
+    try:
+        jd_text, *_ = tailor.fetch_jd(job["url"])
+    except (Exception, SystemExit) as e:
+        print(f"  JD fetch skipped ({e})", file=sys.stderr)
+
+    alert_sent = send_job_alert(job, jd_text, dry_run) if jd_text else False
+
     try:
         r = tailor.build(
             job["url"],
+            jd_text=jd_text or None,     # reuse what we already fetched
             company=job["company"].replace("-", " ").title(),
             role=job["title"],
             out_dir=RESUME_OUT,
         )
-    except Exception as e:
+    except (Exception, SystemExit) as e:      # tailor.py calls sys.exit on bad pages
         print(f"  resume skipped ({type(e).__name__}: {e})", file=sys.stderr)
-        return send_telegram(text + "\n\n(no tailored resume - JD unreadable)", dry_run)
+        if not alert_sent:
+            alert_sent = send_telegram(text + "\n\n(no tailored resume - JD unreadable)", dry_run)
+        return alert_sent
 
     caption = f"{text}\n\nATS match: {r['coverage']:.0f}%"
     if r["matched"]:
@@ -254,7 +310,9 @@ def deliver(job, dry_run=False):
 
     if send_telegram_document(r["pdf"], caption, dry_run):
         return True
-    return send_telegram(text, dry_run)      # last resort: never drop the alert
+    if not alert_sent:                        # last resort: never drop the alert
+        alert_sent = send_telegram(text, dry_run)
+    return alert_sent
 
 
 # ---------------------------------------------------------------- main

@@ -75,6 +75,9 @@
   "max_individual_messages": 12,
   "_max_note": "If a single run finds more new jobs than this, the overflow is rolled into one digest message instead of N separate pings.",
 
+  "jd_max_chars": 12000,
+  "_jd_note": "Job description text included in each alert so it can be copied anywhere. Long JDs are split across several Telegram messages; anything past this many characters is cut off with a pointer to the link.",
+
   "seen_retention_days": 60,
 
   "discovery": {

@@ -28,10 +28,10 @@ FILTER_CASES = [
     ("SDE-I, Payments", "Chennai", True),
     ("Software Engineer I", "Remote - India", True),
     ("Graduate Engineer Trainee", "Pune", True),
-    ("Early Career Software Engineer", "London", True),
+    ("Early Career Software Engineer", "Bengaluru, India", True),
     ("Fresher Developer", "Noida", True),
     ("Junior Software Developer", "Mumbai", True),
-    ("Member of Technical Staff 1", "San Francisco", True),
+    ("Member of Technical Staff 1", "Bengaluru, India", True),
 
     ("Senior Software Engineer", "Bangalore", False),
     ("Sr. Software Engineer I", "Bangalore", False),
@@ -63,6 +63,47 @@ def test_filters():
     return fails == 0
 
 
+# ----------------------------------------------------------------- messages
+
+def test_messages():
+    sys.path.insert(0, str(REPO))
+    import poll
+
+    job = {"uid": "gh:acme:1", "company": "acme", "title": "Software Engineer I",
+           "location": "Pune", "url": "https://x/1"}
+
+    fails = 0
+
+    msg = poll.format_job_with_jd(job, "Requirements:\n- Python\n- AWS")
+    if "https://x/1" not in msg or "Python" not in msg or "Requirements" not in msg:
+        fails += 1
+        print("  FAIL short JD is missing the link or the description")
+    if not msg.startswith("NEW: Software Engineer I"):
+        fails += 1
+        print("  FAIL header should stay first")
+
+    jd = "Build reliable systems.\n" * 600        # ~15k chars, forces splitting
+    long_msg = poll.format_job_with_jd(job, jd, max_chars=100000)
+    chunks = poll.split_message(long_msg)
+    if len(chunks) < 2:
+        fails += 1
+        print("  FAIL long JD should split into multiple messages")
+    if any(len(c) > poll.MESSAGE_LIMIT for c in chunks):
+        fails += 1
+        print("  FAIL a chunk exceeds Telegram's message limit")
+    if "https://x/1" not in chunks[0]:
+        fails += 1
+        print("  FAIL link should stay in the first chunk")
+
+    capped = poll.format_job_with_jd(job, jd, max_chars=500)
+    if "[truncated" not in capped:
+        fails += 1
+        print("  FAIL long JD should be capped and marked truncated")
+
+    print(f"messages: {'4/4' if fails == 0 else f'{4 - fails}/4'} passed")
+    return fails == 0
+
+
 # --------------------------------------------------------------------- flow
 
 BATCH1 = [
@@ -90,10 +131,12 @@ def test_flow():
     for f in ("poll.py", "config.json", "companies.json"):
         shutil.copy(REPO / f, tmp / f)
 
-    for mod in ("poll",):
+    # drop both so this run uses the throwaway copy and cannot reach the network
+    for mod in ("poll", "tailor"):
         sys.modules.pop(mod, None)
     sys.path.insert(0, str(tmp))
     import poll
+    poll.tailor = None          # offline: never fetch a JD or build a PDF
 
     def run(batch):
         sent = []
@@ -135,7 +178,7 @@ def test_flow():
 
 if __name__ == "__main__":
     print()
-    results = [test_filters(), test_flow()]
+    results = [test_filters(), test_messages(), test_flow()]
     print()
     if all(results):
         print("ALL TESTS PASSED")

@@ -1,7 +1,8 @@
 # Telegram job alert bot
 
 Pings your Telegram every time a new-grad / entry-level software engineering role
-gets posted. One message per job, no repeats, no cap on how many you get.
+gets posted. Each alert carries the **full job description as copyable text** plus
+the link, then a resume tailored to that posting as a PDF — no repeats.
 
 ## How it works
 
@@ -86,6 +87,10 @@ Everything lives in `config.json`.
 
 **Getting a title you don't want?** Add a pattern to `title_exclude` — they're
 regexes, matched case-insensitively against the job title.
+
+**JD too long in the alert?** Lower `jd_max_chars` (default 12000). Anything past
+that is cut off with a pointer to the link; long descriptions are split across
+several Telegram messages, each under the 4096-char API limit.
 
 **Add a company by hand:** find the slug in the board URL
 (`jobs.lever.co/acme/...` → `acme`) and drop it in the right list in `companies.json`.

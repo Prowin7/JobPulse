@@ -494,6 +494,7 @@ def build(source, jd_text=None, company=None, role=None, out_dir=None):
         "coverage": coverage,
         "company": company,
         "role": role,
+        "jd_text": text,
         "matched": [s for s, _ in top],
         "gaps": sorted(gaps, key=lambda s: -gaps[s]),
         "trims": trims,
