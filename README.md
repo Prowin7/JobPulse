@@ -88,9 +88,43 @@ Everything lives in `config.json`.
 **Getting a title you don't want?** Add a pattern to `title_exclude` — they're
 regexes, matched case-insensitively against the job title.
 
-**JD too long in the alert?** Lower `jd_max_chars` (default 12000). Anything past
-that is cut off with a pointer to the link; long descriptions are split across
-several Telegram messages, each under the 4096-char API limit.
+### Ranking and delivery
+
+Generic software titles in `generic_titles` qualify only when the description
+mentions entry-level hiring or an experience requirement within
+`max_required_years` (default 2). Explicit junior titles still qualify when
+experience is unknown. The parser takes the highest lower bound it finds,
+so review roles with alternative qualifications or preferred skills manually.
+A priority score gives 35 points for passing the filters, 25 for explicit
+experience evidence and 8 per matching `priority_skills` entry up to 40.
+This ranks new openings before the individual alert cap. The digest splits at
+Telegram's size limit. Failed batches remain eligible for the next run.
+
+Compact alerts keep the `NEW:` prefix. If your phone automation needs the
+full description, set `compact_alerts` to false. In that mode `jd_max_chars`
+limits the description. Automatic PDF delivery remains enabled by default.
+
+### Optional private Telegram buttons
+
+Use only with a dedicated private bot with a numeric user chat ID, no webhook
+and no other update consumer. This mode consumes incoming updates and limits
+future Telegram updates to callback queries. Leave it disabled on shared bots.
+For on-demand PDFs, set these three values in config.json.
+
+```json
+{
+  "compact_alerts": true,
+  "telegram_actions": true,
+  "auto_resume": false
+}
+```
+
+Apply opens the posting immediately. Resume, Saved, Applied and Skipped run
+on the next scheduled poll (about 20 minutes, sometimes longer). Telegram's
+button spinner may time out first. The bot processes up to 30 updates per
+poll and needs the posting to still be available. Status is a checkmark
+on the original individual alert, kept out of the public Git history.
+Digest entries are links only. No button submits an application.
 
 **Add a company by hand:** find the slug in the board URL
 (`jobs.lever.co/acme/...` → `acme`) and drop it in the right list in `companies.json`.
@@ -99,6 +133,8 @@ several Telegram messages, each under the 4096-char API limit.
 
 ```bash
 pip install -r requirements.txt
+python3 tests/test_bot.py
+python3 tests/test_priorities.py
 python3 poll.py --dry-run       # prints what it would send, sends nothing
 python3 discover.py --dry-run   # runs the dorks, doesn't write companies.json
 ```

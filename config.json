@@ -69,8 +69,29 @@
     "summer analyst"
   ],
 
-  "location_include": ["india", "bangalore", "bengaluru", "hyderabad", "pune", "chennai", "gurgaon", "gurugram", "noida", "mumbai", "delhi"],
+  "location_include": ["\\bindia\\b", "bangalore", "bengaluru", "hyderabad", "pune", "chennai", "gurgaon", "gurugram", "noida", "mumbai", "delhi"],
   "_location_note": "Empty = alert on every location. To restrict, e.g.: [\"india\", \"bangalore\", \"bengaluru\", \"hyderabad\", \"remote\"]",
+
+  "generic_titles": [
+    "\\b(?:software(?: development)?|back[ -]?end|front[ -]?end|full[ -]?stack|platform|python|web) (?:engineer|developer)\\b",
+    "\\b(?:sde|swe)\\b"
+  ],
+  "max_required_years": 2,
+  "priority_skills": [
+    "Python",
+    "FastAPI",
+    "Flask",
+    "React",
+    "TypeScript",
+    "Node.js",
+    "PostgreSQL",
+    "Docker",
+    "JavaScript",
+    "SQL"
+  ],
+  "compact_alerts": true,
+  "auto_resume": true,
+  "telegram_actions": false,
 
   "max_individual_messages": 12,
   "_max_note": "If a single run finds more new jobs than this, the overflow is rolled into one digest message instead of N separate pings.",

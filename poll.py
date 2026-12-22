@@ -7,6 +7,8 @@ Run:  python3 poll.py            -> live, sends Telegram message
 """
 
 import argparse
+import hashlib
+from html import unescape
 import json
 import os
 import pathlib
@@ -40,8 +42,13 @@ except Exception as _e:                      # pragma: no cover
 # Each returns a list of normalised dicts:
 #   {uid, company, title, location, url}
 
+def plain_text(value):
+    html = unescape(value or "")
+    return tailor.strip_html(html) if tailor else re.sub("<[^>]+>", " ", html)
+
+
 def fetch_greenhouse(slug):
-    url = f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs"
+    url = f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true"
     data = requests.get(url, headers=UA, timeout=TIMEOUT).json()
     out = []
     for j in data.get("jobs", []):
@@ -50,6 +57,7 @@ def fetch_greenhouse(slug):
             "company": slug,
             "title": j.get("title", ""),
             "location": (j.get("location") or {}).get("name", ""),
+            "description": plain_text(j.get("content")),
             "url": j.get("absolute_url", ""),
         })
     return out
@@ -66,6 +74,8 @@ def fetch_lever(slug):
             "company": slug,
             "title": j.get("text", ""),
             "location": cats.get("location", "") or "",
+            "description": "\n".join([j.get("descriptionPlain") or plain_text(j.get("description")),
+                                      *(plain_text(x.get("content")) for x in j.get("lists") or [])]),
             "url": j.get("hostedUrl", ""),
         })
     return out
@@ -83,6 +93,7 @@ def fetch_ashby(slug):
             "company": slug,
             "title": j.get("title", ""),
             "location": j.get("location", "") or "",
+            "description": j.get("descriptionPlain") or plain_text(j.get("descriptionHtml")),
             "url": j.get("jobUrl", ""),
         })
     return out
@@ -104,7 +115,11 @@ def fetch_all():
     def run(t):
         ats, slug = t
         try:
-            return t, FETCHERS[ats](slug)
+            postings = FETCHERS[ats](slug)
+            for job in postings:
+                if not candidate(job):
+                    job.pop("description", None)
+            return t, postings
         except Exception as e:
             return t, e
 
@@ -129,7 +144,36 @@ INTERN = compile_all(CONFIG["internship_include"])
 LOC = compile_all(CONFIG.get("location_include") or [])
 
 
-def wanted(job):
+GENERIC = compile_all(CONFIG["generic_titles"])
+YEARS = re.compile(
+    r"\b(\d{1,2})(?:\s*(?:[-–—]|to)\s*\d{1,2})?\s*\+?\s*(?:years?|yrs?)\b"
+    r"(?:\s+of)?(?:\s+[\w-]+){0,5}\s+experience\b", re.I)
+ENTRY = re.compile(r"\b(?:freshers?|new grad(?:uates?)?|entry.level|no experience required)\b", re.I)
+SKILLS = [(name, re.compile(r"(?<!\w)" + re.escape(name) + r"(?!\w)", re.I))
+          for name in CONFIG["priority_skills"]]
+
+
+def experience(description):
+    """Use the strictest stated lower bound, ignoring explicit preferences."""
+    values = []
+    for line in re.split(r"[\n.;]", description):
+        if re.search(r"preferred|nice.to.have|optional|a plus", line, re.I):
+            continue
+        values.extend(int(m[1]) for m in YEARS.finditer(line))
+        if ENTRY.search(line):
+            values.append(0)
+    return max(values, default=None)
+
+
+def rank(job):
+    text = job["title"] + " " + job.get("description", "")
+    hits = [name for name, pattern in SKILLS if pattern.search(text)]
+    years = experience(job.get("description", ""))
+    score = 35 + (25 if years is not None else 0) + min(40, 8 * len(hits))
+    return dict(job, hits=hits, score=score, years=years)
+
+
+def candidate(job):
     title = job["title"]
 
     if any(p.search(title) for p in EXC):
@@ -139,18 +183,24 @@ def wanted(job):
     if is_intern and not CONFIG.get("include_internships"):
         return False
 
-    if not (is_intern or any(p.search(title) for p in INC)):
-        return False
-
     if LOC and not any(p.search(job["location"]) for p in LOC):
         return False
 
-    return True
+    return is_intern or any(p.search(title) for p in INC + GENERIC)
+
+
+def wanted(job):
+    if not candidate(job):
+        return False
+    years = experience(job.get("description", ""))
+    if years is None:
+        return any(p.search(job["title"]) for p in INC + INTERN)
+    return years <= CONFIG["max_required_years"]
 
 
 # ---------------------------------------------------------------- telegram
 
-def send_telegram(text, dry_run=False):
+def send_telegram(text, dry_run=False, markup=None):
     if dry_run:
         print("--- WOULD SEND ---")
         print(text)
@@ -168,14 +218,15 @@ def send_telegram(text, dry_run=False):
         try:
             r = requests.post(
                 url,
-                data={"chat_id": chat_id, "text": text, "disable_web_page_preview": True},
+                data={"chat_id": chat_id, "text": text, "disable_web_page_preview": True,
+                      **({"reply_markup": json.dumps(markup)} if markup else {})},
                 timeout=40,
             )
             if r.status_code == 200:
                 return True
             print(f"  send failed ({r.status_code}), retrying...", file=sys.stderr)
         except Exception as e:
-            print(f"  send error ({e}), retrying...", file=sys.stderr)
+            print(f"  send error ({type(e).__name__}), retrying...", file=sys.stderr)
         time.sleep(8 * (attempt + 1))
     return False
 
@@ -209,7 +260,7 @@ def send_telegram_document(path, caption, dry_run=False):
                 return True
             print(f"  document send failed ({r.status_code}), retrying...", file=sys.stderr)
         except Exception as e:
-            print(f"  document send error ({e}), retrying...", file=sys.stderr)
+            print(f"  document send error ({type(e).__name__}), retrying...", file=sys.stderr)
         time.sleep(8 * (attempt + 1))
     return False
 
@@ -254,8 +305,82 @@ def split_message(text, limit=MESSAGE_LIMIT):
     return chunks or [""]
 
 
+def job_key(job):
+    # Callback data is limited to 64 bytes. Resolve keys against live jobs only.
+    return hashlib.sha256(job["uid"].encode()).hexdigest()[:24]
+
+
+STATES = ("Saved", "Applied", "Skipped")
+
+
+def keyboard(job, selected=None):
+    key = job_key(job)
+    actions = [{"text": "Apply", "url": job["url"]},
+               {"text": "Resume", "callback_data": f"Resume:{key}"}]
+    states = [{"text": ("✓ " if selected == label else "") + label,
+               "callback_data": f"{label}:{key}"} for label in STATES]
+    return {"inline_keyboard": [actions, states]}
+
+
+def telegram_call(method, **payload):
+    token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
+    response = requests.post(f"https://api.telegram.org/bot{token}/{method}",
+                             json=payload, timeout=TIMEOUT)
+    response.raise_for_status()
+    return response.json()["result"]
+
+
+def process_actions(jobs):
+    # Dedicated private chat only. Status lives on the original message, never in git.
+    chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not chat.isdecimal() or not os.environ.get("TELEGRAM_BOT_TOKEN"):
+        return
+    lookup = {job_key(job): job for job in jobs}
+    try:
+        updates = telegram_call("getUpdates", limit=30, allowed_updates=["callback_query"])
+        for update in updates:
+            query = update.get("callback_query", {})
+            msg = query.get("message", {})
+            if (str(msg.get("chat", {}).get("id")) != chat
+                    or str(query.get("from", {}).get("id")) != chat):
+                continue
+            action, _, key = query.get("data", "").partition(":")
+            if action not in (*STATES, "Resume"):
+                continue
+            job = lookup.get(key)
+            if not job:
+                send_telegram("This job is currently unavailable. Check the original link.")
+            elif action == "Resume":
+                if not send_resume(job):
+                    send_telegram("Resume generation failed. Try again using the Resume button.")
+            else:
+                markup = keyboard(job, action)
+                if markup != msg.get("reply_markup"):
+                    try:
+                        telegram_call("editMessageReplyMarkup", chat_id=chat,
+                                      message_id=msg["message_id"], reply_markup=markup)
+                    except requests.HTTPError as exc:
+                        # Repeated taps on the same state may produce a no-op.
+                        if "message is not modified" not in exc.response.text:
+                            raise
+            time.sleep(5)
+        if updates:
+            telegram_call("getUpdates", offset=updates[-1]["update_id"] + 1, limit=1)
+    except (requests.RequestException, KeyError, ValueError) as exc:
+        print(f"Telegram actions failed ({type(exc).__name__})", file=sys.stderr)
+
+
 def send_job_alert(job, jd_text, dry_run=False):
     """The alert itself: header, link, and the full JD in one or more messages."""
+    if CONFIG["compact_alerts"]:
+        years = job.get("years")
+        detail = f"{years}+ yrs" if years is not None else "Experience unclear"
+        summary = format_job(job) + f"\nPriority {job['score']}/100 · {detail}"
+        if job["hits"]:
+            summary += "\nSkills: " + ", ".join(job["hits"][:6])
+        if CONFIG["telegram_actions"] and os.getenv("TELEGRAM_CHAT_ID", "").strip().isdecimal():
+            return send_telegram(summary, dry_run, keyboard(job))
+        return send_telegram(summary, dry_run)
     message = format_job_with_jd(job, jd_text)
     chunks = split_message(message)
     for i, chunk in enumerate(chunks, 1):
@@ -276,18 +401,24 @@ def deliver(job, dry_run=False):
     The description goes out first so the alert is useful even if the PDF build
     fails; an unreadable JD page must never cost you the alert itself.
     """
-    text = format_job(job)
-    if tailor is None:
-        return send_telegram(text, dry_run)
+    jd_text = job.get("description", "").strip()
+    if not jd_text and tailor and not CONFIG["compact_alerts"]:
+        try:
+            jd_text, *_ = tailor.fetch_jd(job["url"])
+        except (Exception, SystemExit) as e:
+            print(f"  JD fetch skipped ({type(e).__name__})", file=sys.stderr)
 
-    jd_text = ""
-    try:
-        jd_text, *_ = tailor.fetch_jd(job["url"])
-    except (Exception, SystemExit) as e:
-        print(f"  JD fetch skipped ({e})", file=sys.stderr)
+    alert_sent = send_job_alert(job, jd_text, dry_run)
+    if not alert_sent or not CONFIG["auto_resume"] or not tailor:
+        return alert_sent
+    if not dry_run:
+        time.sleep(5)
+    send_resume(job, dry_run)
+    return True
 
-    alert_sent = send_job_alert(job, jd_text, dry_run) if jd_text else False
 
+def send_resume(job, dry_run=False):
+    jd_text = job.get("description", "").strip()
     try:
         r = tailor.build(
             job["url"],
@@ -298,9 +429,7 @@ def deliver(job, dry_run=False):
         )
     except (Exception, SystemExit) as e:      # tailor.py calls sys.exit on bad pages
         print(f"  resume skipped ({type(e).__name__}: {e})", file=sys.stderr)
-        if not alert_sent:
-            alert_sent = send_telegram(text + "\n\n(no tailored resume - JD unreadable)", dry_run)
-        return alert_sent
+        return False
 
     # Deliberately does not start with "NEW:" - that marker means "job description"
     # to the phone automation, and the PDF caption must not re-trigger it.
@@ -315,11 +444,36 @@ def deliver(job, dry_run=False):
     if r["gaps"]:
         caption += f"\nGaps: {', '.join(r['gaps'][:4])}"
 
-    if send_telegram_document(r["pdf"], caption, dry_run):
-        return True
-    if not alert_sent:                        # last resort: never drop the alert
-        alert_sent = send_telegram(text, dry_run)
-    return alert_sent
+    return send_telegram_document(r["pdf"], caption, dry_run)
+
+
+def send_digests(jobs, seen, now, dry_run):
+    """Only acknowledge the jobs actually delivered in each Telegram message."""
+    batch = []
+    used = 0
+
+    def flush():
+        message = f"+ {len(batch)} more new roles:\n" + "\n".join(line for _, line in batch)
+        if send_telegram(message, dry_run):
+            seen.update({uid: now for uid, _ in batch})
+        if not dry_run:
+            time.sleep(5)
+        batch.clear()
+
+    for job in jobs:
+        line = f"- {job['title'][:120]} @ {job['company'][:80]}\n  {job['url']}"
+        size = len(line.encode("utf-16-le")) // 2 + 1
+        if size > MESSAGE_LIMIT - 50:
+            print("Digest entry too long, leaving unseen:", job["uid"])
+            continue
+        if used + size > MESSAGE_LIMIT - 50:
+            flush()
+        if not batch:
+            used = 0
+        batch.append((job["uid"], line))
+        used += size
+    if batch:
+        flush()
 
 
 # ---------------------------------------------------------------- main
@@ -337,10 +491,11 @@ def main():
           f"{sum(len(v) for k, v in COMPANIES.items() if not k.startswith('_'))} boards"
           f" ({len(dead)} unreachable)")
 
-    matched = [j for j in jobs if wanted(j)]
+    matched = [j for j in jobs if j.get("url", "").startswith("https://") and wanted(j)]
     print(f"{len(matched)} match your filters")
 
-    new = [j for j in matched if j["uid"] not in seen]
+    unique = {j["uid"]: j for j in matched if j["uid"] not in seen}
+    new = sorted(map(rank, unique.values()), key=lambda j: -j["score"])
     print(f"{len(new)} are new since last run")
 
     now = datetime.now(timezone.utc).isoformat()
@@ -363,13 +518,10 @@ def main():
                 seen[j["uid"]] = now
             time.sleep(1 if args.dry_run else 5)
 
-        if overflow:
-            lines = [f"+ {len(overflow)} more new roles:"]
-            for j in overflow[:40]:
-                lines.append(f"- {j['title']} @ {j['company']}\n  {j['url']}")
-            if send_telegram("\n".join(lines), args.dry_run):
-                for j in overflow:
-                    seen[j["uid"]] = now
+        send_digests(overflow, seen, now, args.dry_run)
+
+    if CONFIG["telegram_actions"] and not args.dry_run:
+        process_actions(jobs)
 
     # prune old entries so seen.json doesn't grow forever
     cutoff = datetime.now(timezone.utc) - timedelta(days=CONFIG.get("seen_retention_days", 60))
