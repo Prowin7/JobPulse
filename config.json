@@ -58,7 +58,8 @@
     "recruiter",
     "account executive",
     "\\b(?:recruiting|finance trainee|civil engineer|mechanical engineer|operations associate|accounting|human resources|business development|financial analyst|customer service|field sales)\\b",
-    "\\b(?:apprentice|contractor|contract|temporary|freelance|part.time|fixed.term)\\b"
+    "\\b(?:apprentice|contractor|contract|temporary|freelance|part.time|fixed.term)\\b",
+    "\\b(?:content (?:creator|writer|developer)|copywriter|talent acquisition|human resources|social media|business development|business analyst|graphic designer|technical writer|technical recruiter|developer advocate|developer relations|accountant|customer success|public relations|communications|physical security|technical trainer)\\b"
   ],
   "internship_include": [
     "intern\\b",
@@ -77,7 +78,11 @@
     "\\b(?:cloud|api|ios|mobile|node\\.?js|react|application|integration|founding|product|systems?|devops) (?:engineer|developer)\\b",
     "\\b(?:developer|engineer),? (?:backend|frontend|full[ -]?stack|python|ios)\\b",
     "\\b(?:deployment|infrastructure|ai|analytics|data|site reliability) engineer\\b",
-    "\\b(?:member of technical staff|software development specialist|software programmer|forward deployed engineer|software engineering associate)\\b"
+    "\\b(?:member of technical staff|software development specialist|software programmer|forward deployed engineer|software engineering associate)\\b",
+    "\\b(?:java|golang|ruby|javascript|typescript|android|flutter|django|rails|angular|react native|machine learning|ml|database|software test|test automation|qa automation|node|sap|dotnet|\\.net|c\\+\\+) (?:software )?(?:developer|engineer)\\b",
+    "\\b(?:sdet|mts[ -]?1|software engineering trainee|software developer trainee|software development trainee)\\b",
+    "^(?:fresher|junior|associate|graduate) developer(?:$|\\s*[-,(])",
+    "\\b(?:backend|frontend|full[ -]?stack|software|platform|cloud) engineering\\b"
   ],
   "max_required_years": 1,
   "priority_skills": [
@@ -158,5 +163,6 @@
     "\\b(?:software|backend|back.end|full.stack|fullstack|platform|cloud|python|api|sde|swe|node\\.?js|react|frontend|ios)\\b"
   ],
   "rotation_batch": 600,
-  "recent_india_limit": 300
+  "recent_india_limit": 300,
+  "_role_filter": "Require a software role in generic_titles before considering entry-level wording in title_include."
 }

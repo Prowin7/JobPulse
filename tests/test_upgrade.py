@@ -26,6 +26,17 @@ class Upgrade(unittest.TestCase):
         self.assertEqual(len(jobs),1)
         self.assertTrue(poll.wanted(jobs[0]))
 
+    def test_seniority_cannot_qualify_non_software_roles(self):
+        for title in ["Content Creator Trainee (EOV-MKT-0926-002)", "HR Trainee",
+                      "Fresher Content Developer", "Cloud Finance Trainee", "Junior Recruiter",
+                      "Social Media Trainee - Python", "New Grad Communications"]:
+            job = dict(JOB, title=title, location="Pune, India")
+            self.assertFalse(poll.candidate(job), title)
+            self.assertFalse(poll.wanted(job), title)
+            self.assertEqual(poll.review_jobs([dict(job, description="Python and SQL")], set()), [])
+        for title in ["Software Developer Trainee", "Backend Engineer", "Full Stack Developer", "SDE-1"]:
+            self.assertTrue(poll.wanted(dict(JOB, title=title)), title)
+
     def test_constraints(self):
         for kind in ['part-time','Contract','Internship','fixed term']:
             self.assertFalse(poll.wanted(dict(JOB, kind=kind)))

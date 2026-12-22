@@ -105,6 +105,11 @@ regexes, matched case-insensitively against the job title.
 
 ### Ranking and delivery
 
+All alert paths require a software role in the job title. Seniority words
+such as trainee, junior and fresher do not establish the role. Ambiguous
+titles such as Graduate Engineer Trainee are skipped unless the title also
+names a supported software role. Skills in the description cannot override this gate.
+
 Generic software titles in `generic_titles` qualify only when the description
 mentions entry-level hiring or an experience requirement within
 `max_required_years` (default 1). In scheduled runs, roles without an experience signal go to review only.

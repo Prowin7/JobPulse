@@ -300,7 +300,9 @@ def candidate(job):
     if not job["location"] or not india_location(job["location"]):
         return False
 
-    return is_intern or any(p.search(title) for p in INC + GENERIC)
+    # Seniority terms such as "trainee" and "fresher" cannot establish occupation.
+    # This gate applies before ranking, immediate alerts, digests and review suggestions.
+    return any(p.search(title) for p in GENERIC)
 
 
 def wanted(job):
