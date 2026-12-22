@@ -19,6 +19,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import requests
+from boards import Rotation, board_key
+
+PLAN = None
+PREFIXES = dict(gh="greenhouse", lv="lever", ab="ashby", rc="recruitee", sr="smartrecruiters")
 
 ROOT = pathlib.Path(__file__).resolve().parent
 CONFIG = json.loads((ROOT / "config.json").read_text())
@@ -47,11 +51,17 @@ def plain_text(value):
     return tailor.strip_html(html) if tailor else re.sub("<[^>]+>", " ", html)
 
 
+def get_json(url):
+    response = requests.get(url, headers=UA, timeout=TIMEOUT)
+    response.raise_for_status()
+    return response.json()
+
+
 def fetch_greenhouse(slug):
     url = f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true"
-    data = requests.get(url, headers=UA, timeout=TIMEOUT).json()
+    data = get_json(url)
     out = []
-    for j in data.get("jobs", []):
+    for j in data["jobs"]:
         out.append({
             "uid": f"gh:{slug}:{j['id']}",
             "company": slug,
@@ -65,15 +75,17 @@ def fetch_greenhouse(slug):
 
 def fetch_lever(slug):
     url = f"https://api.lever.co/v0/postings/{slug}?mode=json"
-    data = requests.get(url, headers=UA, timeout=TIMEOUT).json()
+    data = get_json(url)
     out = []
-    for j in data if isinstance(data, list) else []:
+    if not isinstance(data, list):
+        raise ValueError("Expected Lever postings")
+    for j in data:
         cats = j.get("categories") or {}
         out.append({
             "uid": f"lv:{slug}:{j.get('id')}",
             "company": slug,
             "title": j.get("text", ""),
-            "location": cats.get("location", "") or "",
+            "location": " | ".join(filter(None, [cats.get("location"), *(cats.get("allLocations") or [])])),
             "description": "\n".join([j.get("descriptionPlain") or plain_text(j.get("description")),
                                       *(plain_text(x.get("content")) for x in j.get("lists") or [])]),
             "url": j.get("hostedUrl", ""),
@@ -83,33 +95,86 @@ def fetch_lever(slug):
 
 def fetch_ashby(slug):
     url = f"https://api.ashbyhq.com/posting-api/job-board/{slug}"
-    data = requests.get(url, headers=UA, timeout=TIMEOUT).json()
+    data = get_json(url)
     out = []
-    for j in data.get("jobs", []):
+    for j in data["jobs"]:
         if j.get("isListed") is False:
             continue
         out.append({
             "uid": f"ab:{slug}:{j.get('id')}",
             "company": slug,
             "title": j.get("title", ""),
-            "location": j.get("location", "") or "",
+            "location": " | ".join(filter(None, [j.get("location"),
+                         *(x.get("location") for x in j.get("secondaryLocations") or [] if isinstance(x, dict))])),
             "description": j.get("descriptionPlain") or plain_text(j.get("descriptionHtml")),
             "url": j.get("jobUrl", ""),
         })
     return out
 
 
-FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby}
+def fetch_recruitee(slug):
+    url = f"https://{slug}.recruitee.com/api/offers/"
+    offers = get_json(url)["offers"]
+    out = []
+    for row in offers:
+        if row.get("status", "published") != "published":
+            continue
+        fields = [row, *(row.get("locations") or [])]
+        labels = []
+        for loc in fields:
+            if not isinstance(loc, dict):
+                continue
+            code = (loc.get("country_code") or "").lower()
+            if code and code != "in":
+                continue
+            labels.append(", ".join(filter(None, [loc.get("city"), loc.get("location"),
+                                                   "India" if code == "in" else loc.get("country")])))
+        out.append(dict(uid=f"rc:{slug}:{row['id']}", company=slug, title=row["title"],
+                        location=" | ".join(labels), url=row.get("careers_url") or "",
+                        description=plain_text(row.get("description")) + "\n" +
+                                    plain_text(row.get("requirements"))))
+    return out
+
+
+def fetch_smartrecruiters(slug):
+    base = f"https://api.smartrecruiters.com/v1/companies/{slug}/postings"
+    offset, out = 0, []
+    while True:
+        data = get_json(f"{base}?country=in&limit=100&offset={offset}")
+        rows = data["content"]
+        for row in rows:
+            loc = row.get("location") or {}
+            if loc.get("country", "").lower() != "in":
+                continue
+            uid = str(row["id"])
+            if not uid.isdigit():
+                continue
+            job = dict(uid=f"sr:{slug}:{uid}", company=slug, title=row["name"],
+                       location=", ".join(filter(None, [loc.get("city"), "India"])),
+                       url=f"https://jobs.smartrecruiters.com/{slug}/{uid}", description="")
+            if candidate(job):
+                try:
+                    detail = get_json(f"{base}/{uid}")
+                    if detail.get("active") is False:
+                        continue
+                    sections = detail["jobAd"]["sections"]
+                    job["description"] = "\n".join(plain_text(v.get("text"))
+                                                    for v in sections.values() if isinstance(v, dict))
+                    job["url"] = detail.get("postingUrl") or job["url"]
+                except (requests.RequestException, KeyError, ValueError):
+                    print(f"Detail unavailable for {job['uid']}", file=sys.stderr)
+            out.append(job)
+        offset += len(rows)
+        if not rows or offset >= data["totalFound"]:
+            return out
+
+
+FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby,
+            "recruitee": fetch_recruitee, "smartrecruiters": fetch_smartrecruiters}
 
 
 def fetch_all():
-    tasks = []
-    for ats, slugs in COMPANIES.items():
-        if ats.startswith("_") or ats not in FETCHERS:
-            continue
-        for slug in slugs:
-            tasks.append((ats, slug))
-
+    tasks = PLAN.tasks if PLAN else [(a, s) for a in FETCHERS for s in COMPANIES.get(a, [])]
     jobs, dead = [], []
 
     def run(t):
@@ -117,6 +182,8 @@ def fetch_all():
         try:
             postings = FETCHERS[ats](slug)
             for job in postings:
+                parts = dict.fromkeys(part.strip() for part in job["location"].split("|"))
+                job["location"] = " | ".join(part for part in parts if india_location(part))
                 if not candidate(job):
                     job.pop("description", None)
             return t, postings
@@ -183,6 +250,20 @@ def rank(job):
     return dict(job, hits=hits, score=score, years=years, preferred=preferred)
 
 
+def india_location(location):
+    if not location:
+        return False
+    for part in re.split(r"\s*(?:\||;| / )\s*", location or ""):
+        if re.search(r"\b(?:except|excluding|outside|not in)\s+india\b|\bindia\s+excluded\b", part, re.I):
+            continue
+        if re.search(r"\b(?:pakistan|sindh|philippines|manila|ontario|canada|united states|usa|ohio|new york|texas|california|indiana)\b|\bDelhi,?\s+(?:NY|CA|OH|LA)\b", part, re.I):
+            if not re.search(r"\bIndia\b", part, re.I):
+                continue
+        if any(p.search(part) for p in LOC):
+            return True
+    return False
+
+
 def candidate(job):
     title = job["title"]
 
@@ -193,7 +274,7 @@ def candidate(job):
     if is_intern and not CONFIG.get("include_internships"):
         return False
 
-    if LOC and not any(p.search(job["location"]) for p in LOC):
+    if not job["location"] or not india_location(job["location"]):
         return False
 
     return is_intern or any(p.search(title) for p in INC + GENERIC)
@@ -521,11 +602,15 @@ def send_summary(jobs, matched, seen, dead, now, dry_run):
         return True
     last = state.get("sent_at", now.astimezone(IST).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc).isoformat())
     count = sum(last < stamp <= now.isoformat() for stamp in seen.values())
-    total = sum(len(COMPANIES.get(a, [])) for a in FETCHERS)
+    total = len(PLAN.tasks) if PLAN else sum(len(COMPANIES.get(a, [])) for a in FETCHERS)
     header = (f"Job scan · {now.astimezone(IST):%d %b, %H:%M} IST\n"
               f"{total-len(dead)}/{total} boards reached · {len(jobs):,} postings\n"
               f"{len(matched)} match now · {count} new alerts since "
               f"{datetime.fromisoformat(last).astimezone(IST):%d %b %H:%M} IST")
+    if PLAN:
+        local_count = sum(bool(j["location"]) for j in jobs)
+        header += (f"\nIndia: {local_count:,} postings on {len(india_boards(jobs))} boards"
+                   f" · {PLAN.total:,} boards in global directory")
     # The review list is independent so an upgraded match can still trigger an alert.
     cutoff = (now - timedelta(days=7)).isoformat()
     reviewed = {k: v for k, v in state.get("reviewed", {}).items() if v > cutoff}
@@ -554,7 +639,15 @@ def send_summary(jobs, matched, seen, dead, now, dry_run):
     return True
 
 
+def india_boards(jobs):
+    return {board_key(PREFIXES[j["uid"].split(":")[0]], j["company"])
+            for j in jobs if india_location(j.get("location"))}
+
+
 def main():
+    global PLAN
+    PLAN = Rotation(COMPANIES, FETCHERS, CONFIG["rotation_batch"], CONFIG["recent_india_limit"],
+                    directory=ROOT/"boards", state=ROOT/"rotation.json")
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--summaries", action="store_true")
@@ -565,7 +658,7 @@ def main():
 
     jobs, dead = fetch_all()
     print(f"fetched {len(jobs)} postings from "
-          f"{sum(len(v) for k, v in COMPANIES.items() if not k.startswith('_'))} boards"
+          f"{len(PLAN.tasks)} boards"
           f" ({len(dead)} unreachable)")
 
     if not jobs and dead:
@@ -587,7 +680,7 @@ def main():
         for j in matched:
             seen[j["uid"]] = now
         msg = (f"Job alert bot is live. Watching "
-               f"{sum(len(v) for k, v in COMPANIES.items() if not k.startswith('_'))} boards, "
+               f"{len(PLAN.tasks)} boards, "
                f"{len(matched)} matching roles baselined. "
                f"You'll get a ping for every new one from here on.")
         if not send_telegram(msg, args.dry_run):
@@ -609,9 +702,16 @@ def main():
     # prune old entries so seen.json doesn't grow forever
     cutoff = datetime.now(timezone.utc) - timedelta(days=CONFIG.get("seen_retention_days", 60))
     live_uids = {j["uid"] for j in jobs}
+    unavailable = {entry.split(":")[0] for entry in dead}
+    checked = {(a, s) for a, s in PLAN.tasks if f"{a}/{s}" not in unavailable}
+
+    def checked_board(uid):
+        prefix, _, rest = uid.partition(":")
+        slug = rest.partition(":")[0]
+        return (PREFIXES.get(prefix), slug) in checked
     seen = {
         uid: ts for uid, ts in seen.items()
-        if uid in live_uids or datetime.fromisoformat(ts) > cutoff
+        if uid in live_uids or not checked_board(uid) or datetime.fromisoformat(ts) > cutoff
     }
 
     if not args.dry_run:
@@ -624,6 +724,8 @@ def main():
     print(f"{sum(j['uid'] in seen for j in new)} new jobs recorded")
     if failed:
         raise SystemExit("Telegram delivery incomplete, undelivered jobs remain pending")
+    if not args.dry_run:
+        PLAN.record(india_boards(jobs))
     if dead:
         print("unreachable boards:", ", ".join(dead[:15]))
 

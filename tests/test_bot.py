@@ -128,11 +128,11 @@ BATCH3 = BATCH2 + [
 def test_flow():
     # run against a throwaway copy so we never touch the real seen.json
     tmp = pathlib.Path(tempfile.mkdtemp())
-    for f in ("poll.py", "config.json", "companies.json"):
+    for f in ("poll.py", "boards.py", "config.json", "companies.json"):
         shutil.copy(REPO / f, tmp / f)
 
     # drop both so this run uses the throwaway copy and cannot reach the network
-    for mod in ("poll", "tailor"):
+    for mod in ("poll", "tailor", "boards"):
         sys.modules.pop(mod, None)
     sys.path.insert(0, str(tmp))
     import poll

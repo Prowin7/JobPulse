@@ -168,3 +168,31 @@ python3 discover.py --dry-run   # runs the dorks, doesn't write companies.json
   tech. It does *not* cover Workday, Taleo, SuccessFactors, or LinkedIn-native posts.
   Workday is doable but every tenant has a different endpoint.
 - **Not every board is public.** Some companies gate their API; those get pruned.
+
+### India coverage and rotation
+
+Only explicit Indian locations qualify, including remote within India. Generic
+remote, global and APAC listings are excluded. Company headquarters are irrelevant.
+Location matching uses board metadata, city and state patterns and can miss
+unrecognized abbreviations. Experience and title filters still apply.
+
+Each run checks the boards in `companies.json`, a rotating batch of 600 entries
+from `boards/*.txt`, and up to 300 additional recently India-active boards.
+One directory pass takes about 17 successful polls at the initial size.
+The directory is global and includes historical candidates. A listing counts
+toward India coverage only after the live board returns an Indian location.
+Boards are deduplicated by provider and case-insensitive slug. An employer can
+have multiple boards. The Telegram total is per scan, not a unique employer count.
+`rotation.json` stores a cursor and recent India sightings. Do not reset it
+between polls. A failed Telegram delivery leaves the cursor in place for retry.
+
+SmartRecruiters checks country-filtered pages and fetches descriptions for
+candidate titles. Recruitee checks published offers. Run `python tests/test_boards.py`
+to test the adapters, location rules and rotation without network access.
+
+Directory data combines the [LastRound AI ATS directory](https://github.com/fyrosofttech/lastroundai-hiring-data/tree/main/ats-directory)
+([pay transparency study](https://lastroundai.com/blog/salary-transparency-study-2026),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and
+[moonie0201/ats-directory](https://github.com/moonie0201/ats-directory) (CC0).
+The files retain provider slugs only, filtered for format, deduplicated,
+sorted and split by provider. They are snapshots, with live discovery separate.

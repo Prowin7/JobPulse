@@ -33,6 +33,7 @@ TIMEOUT = 20
 
 # URL -> (ats, slug)
 SLUG_PATTERNS = [
+    (re.compile(r"jobs\.smartrecruiters\.com/([a-z0-9\-_]+)", re.I), "smartrecruiters"),
     (re.compile(r"(?:job-boards|boards)\.greenhouse\.io/([a-z0-9\-_]+)", re.I), "greenhouse"),
     (re.compile(r"jobs\.lever\.co/([a-z0-9\-_]+)", re.I), "lever"),
     (re.compile(r"jobs\.ashbyhq\.com/([a-z0-9\-_]+)", re.I), "ashby"),
@@ -42,6 +43,7 @@ SLUG_PATTERNS = [
 JUNK = {"embed", "jobs", "job", "boards", "api", "v1", "search", "www", "static", "assets"}
 
 VALIDATORS = {
+    "smartrecruiters": lambda s: f"https://api.smartrecruiters.com/v1/companies/{s}/postings?country=in&limit=1",
     "greenhouse": lambda s: f"https://boards-api.greenhouse.io/v1/boards/{s}/jobs",
     "lever": lambda s: f"https://api.lever.co/v0/postings/{s}?mode=json",
     "ashby": lambda s: f"https://api.ashbyhq.com/posting-api/job-board/{s}",
@@ -57,7 +59,7 @@ def board_is_real(ats, slug):
         if r.status_code != 200:
             return None
         d = r.json()
-        jobs = d if isinstance(d, list) else d.get("jobs", [])
+        jobs = d if isinstance(d, list) else d.get("jobs", d.get("content", []))
         return True if jobs else None
     except Exception:
         return None
@@ -65,7 +67,7 @@ def board_is_real(ats, slug):
 
 def run_dorks():
     dcfg = CONFIG["discovery"]
-    found = {"greenhouse": set(), "lever": set(), "ashby": set()}
+    found = {provider: set() for provider in VALIDATORS}
 
     with DDGS() as ddgs:
         for q in dcfg["queries"]:
@@ -83,7 +85,7 @@ def run_dorks():
                 for pat, ats in SLUG_PATTERNS:
                     m = pat.search(href)
                     if m:
-                        slug = m.group(1).lower()
+                        slug = m.group(1) if ats == "smartrecruiters" else m.group(1).lower()
                         if slug not in JUNK and len(slug) > 1:
                             found[ats].add(slug)
                             hits += 1
@@ -120,8 +122,8 @@ def main():
 
     # prune seeds whose boards no longer resolve
     removed = []
-    for ats in list(known):
-        for slug in sorted(known[ats]):
+    for ats in VALIDATORS:
+        for slug in sorted(known.get(ats, ())):
             if (ats, slug) in candidates:
                 continue
             if board_is_real(ats, slug) is False:
@@ -130,10 +132,10 @@ def main():
             time.sleep(0.3)
 
     out = {"_comment": companies.get("_comment", "")}
-    for ats in ("greenhouse", "lever", "ashby"):
+    for ats in known:
         out[ats] = sorted(known.get(ats, set()))
 
-    total = sum(len(out[a]) for a in ("greenhouse", "lever", "ashby"))
+    total = sum(len(out[a]) for a in known)
     print(f"\nadded {len(added)}, removed {len(removed)}, now tracking {total} boards")
 
     if args.dry_run:

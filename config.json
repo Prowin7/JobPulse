@@ -67,21 +67,9 @@
   ],
   "location_include": [
     "\\bindia\\b",
-    "bangalore",
-    "bengaluru",
-    "hyderabad",
-    "pune",
-    "chennai",
-    "gurgaon",
-    "gurugram",
-    "noida",
-    "mumbai",
-    "delhi",
-    "\\b(?:kolkata|ahmedabad|kochi|coimbatore|trivandrum|thiruvananthapuram|indore|jaipur|chandigarh|ncr|mohali|mysore|bhubaneswar|vadodara|bengaluru|karnataka|telangana|maharashtra|tamil nadu|kerala)\\b",
-    "\\b(?:worldwide|remote anywhere|global remote)\\b",
-    "\\bremote,? global\\b"
+    "\\b(?:bangalore|bengaluru|hyderabad|pune|chennai|gurgaon|gurugram|noida|mumbai|delhi|navi mumbai|thane|visakhapatnam|vizag|vijayawada|warangal|surat|lucknow|madurai|nagpur|kanpur|mangalore|mysuru|kochi|cochin|guwahati|bhopal|ahmedabad|vishakhapatnam|nashik|kolkata|calcutta|calicut|kozhikode|patna|greater noida|bhubaneswar|indore|coimbatore|trivandrum|thiruvananthapuram|jaipur|chandigarh|mohali|mysore|vadodara|faridabad|ghaziabad|karnataka|telangana|maharashtra|tamil nadu|kerala|uttar pradesh|andhra pradesh|west bengal|gujarat|rajasthan|odisha|goa|haryana|madhya pradesh)\\b"
   ],
-  "_location_note": "Empty = alert on every location. To restrict, e.g.: [\"india\", \"bangalore\", \"bengaluru\", \"hyderabad\", \"remote\"]",
+  "_location_note": "India only. Require an explicit India location, Indian city or state. Remote alone does not qualify.",
   "generic_titles": [
     "\\b(?:software(?: development)?|back[ -]?end|front[ -]?end|full[ -]?stack|platform|python|web) (?:engineer|developer)\\b",
     "\\b(?:sde|swe)\\b",
@@ -146,7 +134,9 @@
       "site:jobs.lever.co \"Software Engineer\" India",
       "site:job-boards.greenhouse.io \"Backend Engineer\" India",
       "site:job-boards.greenhouse.io \"Full Stack Developer\" India",
-      "site:job-boards.greenhouse.io \"Software Engineer\" India"
+      "site:job-boards.greenhouse.io \"Software Engineer\" India",
+      "site:jobs.smartrecruiters.com \"Software Engineer\" India",
+      "site:jobs.smartrecruiters.com \"Associate\" Bengaluru developer"
     ],
     "results_per_query": 30,
     "delay_between_queries_sec": 4
@@ -159,5 +149,7 @@
   "summary_review_limit": 5,
   "preferred_titles": [
     "\\b(?:software|backend|back.end|full.stack|fullstack|platform|cloud|python|api|sde|swe|node\\.?js|react|frontend|ios)\\b"
-  ]
+  ],
+  "rotation_batch": 600,
+  "recent_india_limit": 300
 }

@@ -44,6 +44,7 @@ jobs:
           python3 tests/test_bot.py
           python3 tests/test_priorities.py
           python3 tests/test_digest.py
+          python3 tests/test_boards.py
 
       - name: Cache tectonic
         id: tectonic-cache
@@ -81,7 +82,7 @@ jobs:
         run: |
           git config user.name  "job-alert-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add seen.json summary.json
+          git add seen.json summary.json rotation.json
           git diff --staged --quiet || git commit -m "seen: $(date -u +%Y-%m-%dT%H:%MZ)"
           if ! git diff --quiet origin/master HEAD; then
             git pull --rebase origin master
