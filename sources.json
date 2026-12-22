@@ -30,12 +30,24 @@
     ]
   },
   "zoho": {
-    "pragmaedge": "https://pragmaedge.zohorecruit.in/jobs/careers"
+    "pragmaedge": "https://pragmaedge.zohorecruit.in/jobs/careers",
+    "keyvalue": "https://keyvalue.zohorecruit.in/jobs/Careers",
+    "nebulaaitsolutions": "https://nebulaaitsolutions.zohorecruit.in/jobs/Careers",
+    "csc": "https://csc.zohorecruit.in/jobs/Careers",
+    "esyasoft": "https://esyasoft.zohorecruit.in/jobs/Careers",
+    "infocusp": "https://infocusp.zohorecruit.in/jobs/Careers",
+    "ve3": "https://ve3.zohorecruit.in/jobs/Careers"
   },
   "keka": {
     "metaplore": true,
     "10decoders": true,
-    "eovdigital": true
+    "eovdigital": true,
+    "omnifi": true,
+    "saarthee": true,
+    "gokwik": true,
+    "credhive": true,
+    "comprinttechsolutions": true,
+    "tvsnext": true
   },
   "oracle": {
     "oracle": [
@@ -44,20 +56,37 @@
     ]
   },
   "freshteam": {
-    "bridgeintel": true
+    "bridgeintel": true,
+    "creditsaisonin-talent": true,
+    "coaldev": true,
+    "ensemblehp-hr": true,
+    "myrufarm": true,
+    "pothi": true,
+    "indusnet": true
   },
   "yc": {
     "yc-india": true
   },
   "icims": {
-    "appliedsystems": "https://india-appliedsystems.icims.com/jobs/search?in_iframe=1"
+    "appliedsystems": "https://india-appliedsystems.icims.com/jobs/search?in_iframe=1",
+    "careers-peraton": "https://careers-peraton.icims.com/jobs/search?in_iframe=1",
+    "india-appliedsystems": "https://india-appliedsystems.icims.com/jobs/search?in_iframe=1",
+    "careers-appliedsystems": "https://careers-appliedsystems.icims.com/jobs/search?in_iframe=1",
+    "careers-wipfliindia": "https://careers-wipfliindia.icims.com/jobs/search?in_iframe=1",
+    "careers-lmi": "https://careers-lmi.icims.com/jobs/search?in_iframe=1",
+    "careers-cotiviti": "https://careers-cotiviti.icims.com/jobs/search?in_iframe=1",
+    "uscareers-idemia": "https://uscareers-idemia.icims.com/jobs/search?in_iframe=1"
   },
   "direct": {
     "amazon": "https://www.amazon.jobs/en/search.json"
   },
   "darwinbox": {
     "dbx": [
+      "https://dbx.darwinbox.in/ms/candidatev2/main/careers/jobDetails/a6a154dde2445c",
       "https://dbx.darwinbox.in/ms/candidatev2/main/careers/jobDetails/a6a4243e20e191"
+    ],
+    "cliqonnect": [
+      "https://cliqonnect.darwinbox.in/ms/candidatev2/main/careers/jobDetails/a6a4e2acabf2d9"
     ]
   }
 }
