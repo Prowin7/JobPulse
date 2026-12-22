@@ -49,16 +49,18 @@ VALIDATORS = {
 
 
 def board_is_real(ats, slug):
-    """Only keep a slug if its public API answers with at least one posting."""
+    """True for active, False for missing, None for empty or transient failures."""
     try:
         r = requests.get(VALIDATORS[ats](slug), headers=UA, timeout=TIMEOUT)
-        if r.status_code != 200:
+        if r.status_code in (404, 410):
             return False
+        if r.status_code != 200:
+            return None
         d = r.json()
         jobs = d if isinstance(d, list) else d.get("jobs", [])
-        return len(jobs) > 0
+        return True if jobs else None
     except Exception:
-        return False
+        return None
 
 
 def run_dorks():
@@ -122,7 +124,7 @@ def main():
         for slug in sorted(known[ats]):
             if (ats, slug) in candidates:
                 continue
-            if not board_is_real(ats, slug):
+            if board_is_real(ats, slug) is False:
                 known[ats].discard(slug)
                 removed.append(f"{ats}/{slug}")
             time.sleep(0.3)

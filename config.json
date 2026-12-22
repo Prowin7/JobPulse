@@ -1,8 +1,6 @@
 {
   "_comment": "Edit this file to change what you get alerted about. Everything else is automatic.",
-
   "include_internships": false,
-
   "title_include": [
     "new grad",
     "new graduate",
@@ -33,7 +31,6 @@
     "member of technical staff 1",
     "mts\\s*-?\\s*1\\b"
   ],
-
   "title_exclude": [
     "senior",
     "\\bsr\\.?\\b",
@@ -61,20 +58,35 @@
     "recruiter",
     "account executive"
   ],
-
   "internship_include": [
     "intern\\b",
     "internship",
     "\\bco-?op\\b",
     "summer analyst"
   ],
-
-  "location_include": ["\\bindia\\b", "bangalore", "bengaluru", "hyderabad", "pune", "chennai", "gurgaon", "gurugram", "noida", "mumbai", "delhi"],
+  "location_include": [
+    "\\bindia\\b",
+    "bangalore",
+    "bengaluru",
+    "hyderabad",
+    "pune",
+    "chennai",
+    "gurgaon",
+    "gurugram",
+    "noida",
+    "mumbai",
+    "delhi",
+    "\\b(?:kolkata|ahmedabad|kochi|coimbatore|trivandrum|thiruvananthapuram|indore|jaipur|chandigarh|ncr|mohali|mysore|bhubaneswar|vadodara|bengaluru|karnataka|telangana|maharashtra|tamil nadu|kerala)\\b",
+    "\\b(?:worldwide|remote anywhere|global remote)\\b",
+    "\\bremote,? global\\b"
+  ],
   "_location_note": "Empty = alert on every location. To restrict, e.g.: [\"india\", \"bangalore\", \"bengaluru\", \"hyderabad\", \"remote\"]",
-
   "generic_titles": [
     "\\b(?:software(?: development)?|back[ -]?end|front[ -]?end|full[ -]?stack|platform|python|web) (?:engineer|developer)\\b",
-    "\\b(?:sde|swe)\\b"
+    "\\b(?:sde|swe)\\b",
+    "\\b(?:cloud|api|ios|mobile|node\\.?js|react|application|integration|founding|product|systems?|devops) (?:engineer|developer)\\b",
+    "\\b(?:developer|engineer),? (?:backend|frontend|full[ -]?stack|python|ios)\\b",
+    "\\b(?:deployment|infrastructure|ai|analytics|data|site reliability) engineer\\b"
   ],
   "max_required_years": 2,
   "priority_skills": [
@@ -87,20 +99,31 @@
     "PostgreSQL",
     "Docker",
     "JavaScript",
-    "SQL"
+    "SQL",
+    "Celery",
+    "Redis",
+    "MySQL",
+    "MongoDB",
+    "GCP",
+    "Google Cloud",
+    "Cloud Run",
+    "Firestore",
+    "Swift",
+    "SwiftUI",
+    "Firebase",
+    "OpenAPI",
+    "Pydantic",
+    "Microservices",
+    "React.js"
   ],
   "compact_alerts": true,
   "auto_resume": true,
   "telegram_actions": false,
-
   "max_individual_messages": 12,
   "_max_note": "If a single run finds more new jobs than this, the overflow is rolled into one digest message instead of N separate pings.",
-
   "jd_max_chars": 12000,
   "_jd_note": "Job description text included in each alert so it can be copied anywhere. Long JDs are split across several Telegram messages; anything past this many characters is cut off with a pointer to the link.",
-
   "seen_retention_days": 60,
-
   "discovery": {
     "enabled": true,
     "queries": [
@@ -113,9 +136,24 @@
       "site:jobs.ashbyhq.com (\"associate software engineer\" OR \"software engineer i\")",
       "site:job-boards.greenhouse.io software engineer India graduate",
       "site:jobs.lever.co software engineer Bangalore graduate",
-      "site:jobs.ashbyhq.com software engineer India entry level"
+      "site:jobs.ashbyhq.com software engineer India entry level",
+      "site:jobs.ashbyhq.com \"Backend Engineer\" India",
+      "site:jobs.ashbyhq.com \"Full Stack Developer\" India",
+      "site:jobs.ashbyhq.com \"Software Engineer\" India",
+      "site:jobs.lever.co \"Backend Engineer\" India",
+      "site:jobs.lever.co \"Full Stack Developer\" India",
+      "site:jobs.lever.co \"Software Engineer\" India",
+      "site:job-boards.greenhouse.io \"Backend Engineer\" India",
+      "site:job-boards.greenhouse.io \"Full Stack Developer\" India",
+      "site:job-boards.greenhouse.io \"Software Engineer\" India"
     ],
     "results_per_query": 30,
     "delay_between_queries_sec": 4
-  }
+  },
+  "summary_hours_ist": [
+    8,
+    14,
+    20
+  ],
+  "summary_review_limit": 5
 }

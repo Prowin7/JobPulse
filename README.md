@@ -1,8 +1,23 @@
 # Telegram job alert bot
 
-Pings your Telegram every time a new-grad / entry-level software engineering role
-gets posted. Each alert carries the **full job description as copyable text** plus
-the link, then a resume tailored to that posting as a PDF — no repeats.
+The bot sends compact Telegram alerts with an application link and a tailored PDF.
+It requests checks at minutes 07, 27 and 47, after discovery completes, and when
+the polling code, config or workflow changes on master. GitHub may delay or skip
+scheduled runs. Use the Poll job boards workflow's manual run for an extra check.
+
+### Telegram scan reports
+
+The first successful poll at or after 08:00, 14:00 and 20:00 India time sends
+a report even when no jobs are new. Missed windows collapse into the latest
+one. No reports go out before 08:00. Each report includes the current scan,
+the number of new alerts recorded since the previous report and up to five
+additional roles matching a configured skill. These are labeled for review
+because their experience requirement is unclear or starts at three years.
+Review suggestions rotate after seven days and never suppress a later direct
+alert. The workflow stores report timing and reviewed IDs in `summary.json`.
+Run `python3 poll.py --dry-run --summaries` to preview without sending.
+A failed check attempts a Telegram warning. A skipped run or Telegram outage
+cannot send its own warning.
 
 ## How it works
 

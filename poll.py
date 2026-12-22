@@ -145,9 +145,11 @@ LOC = compile_all(CONFIG.get("location_include") or [])
 
 
 GENERIC = compile_all(CONFIG["generic_titles"])
-YEARS = re.compile(
-    r"\b(\d{1,2})(?:\s*(?:[-–—]|to)\s*\d{1,2})?\s*\+?\s*(?:years?|yrs?)\b"
-    r"(?:\s+of)?(?:\s+[\w-]+){0,5}\s+experience\b", re.I)
+YEAR_RANGE = (r"(?<![.\d])\b(\d{1,2})(?:\s*(?:[-–—]|to)\s*\d{1,2})?"
+              r"\s*\+?\s*(?:years?|yrs?)\b")
+YEARS = re.compile(YEAR_RANGE + r"(?:\s+(?:in|building|working|developing|writing)\b|"
+                   r"(?:\s+of)?(?:\s+[\w-]+){0,5}\s+experience\b)", re.I)
+YEAR_LABEL = re.compile(r"\bexperience\s*[:–—-]\s*" + YEAR_RANGE, re.I)
 ENTRY = re.compile(r"\b(?:freshers?|new grad(?:uates?)?|entry.level|no experience required)\b", re.I)
 SKILLS = [(name, re.compile(r"(?<!\w)" + re.escape(name) + r"(?!\w)", re.I))
           for name in CONFIG["priority_skills"]]
@@ -156,10 +158,11 @@ SKILLS = [(name, re.compile(r"(?<!\w)" + re.escape(name) + r"(?!\w)", re.I))
 def experience(description):
     """Use the strictest stated lower bound, ignoring explicit preferences."""
     values = []
-    for line in re.split(r"[\n.;]", description):
+    for line in re.split(r"[\n;]|\.(?=\s|$)", description):
         if re.search(r"preferred|nice.to.have|optional|a plus", line, re.I):
             continue
         values.extend(int(m[1]) for m in YEARS.finditer(line))
+        values.extend(int(m[1]) for m in YEAR_LABEL.finditer(line))
         if ENTRY.search(line):
             values.append(0)
     return max(values, default=None)
@@ -478,9 +481,75 @@ def send_digests(jobs, seen, now, dry_run):
 
 # ---------------------------------------------------------------- main
 
+SUMMARY_PATH = ROOT / "summary.json"
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def summary_slot(now):
+    local = now.astimezone(IST)
+    hours = [hour for hour in CONFIG["summary_hours_ist"] if hour <= local.hour]
+    if not hours:
+        return None
+    return local.replace(hour=max(hours), minute=0, second=0, microsecond=0).isoformat()
+
+
+def review_jobs(jobs, excluded):
+    """Surface plausible alternatives separately from confirmed early-career alerts."""
+    options = {}
+    for job in jobs:
+        if (job["uid"] in excluded or not job.get("url", "").startswith("https://")
+                or not candidate(job) or wanted(job)):
+            continue
+        item = rank(job)
+        if item["years"] not in (None, 3) or not item["hits"]:
+            continue
+        options[item["uid"]] = item
+    return sorted(options.values(), key=lambda j: (j["years"] is not None, -j["score"]))
+
+
+def send_summary(jobs, matched, seen, dead, now, dry_run):
+    slot = summary_slot(now)
+    state = json.loads(SUMMARY_PATH.read_text()) if SUMMARY_PATH.exists() else {}
+    if not slot or slot == state.get("slot"):
+        return True
+    last = state.get("sent_at", now.astimezone(IST).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc).isoformat())
+    count = sum(last < stamp <= now.isoformat() for stamp in seen.values())
+    total = sum(len(COMPANIES.get(a, [])) for a in FETCHERS)
+    header = (f"Job scan · {now.astimezone(IST):%d %b, %H:%M} IST\n"
+              f"{total-len(dead)}/{total} boards reached · {len(jobs):,} postings\n"
+              f"{len(matched)} match now · {count} new alerts since "
+              f"{datetime.fromisoformat(last).astimezone(IST):%d %b %H:%M} IST")
+    # The review list is independent so an upgraded match can still trigger an alert.
+    cutoff = (now - timedelta(days=7)).isoformat()
+    reviewed = {k: v for k, v in state.get("reviewed", {}).items() if v > cutoff}
+    options = review_jobs(jobs, seen.keys() | reviewed.keys())
+    lines = [header]
+    for job in options:
+        if len(lines) > CONFIG["summary_review_limit"]:
+            break
+        label = "3 yrs · stretch" if job["years"] == 3 else "verify experience"
+        line = (f"{job['company'][:55]} · {job['title'][:85]} · {job['location'][:55]}\n"
+                f"{label} · {', '.join(job['hits'][:3])}\n{job['url']}")
+        if len(("\n\n".join(lines) + line).encode("utf-16-le")) > 7700:
+            continue
+        lines.append(line)
+        reviewed[job["uid"]] = now.isoformat()
+    if len(lines) > 1:
+        lines.insert(1, "Also worth checking · not confirmed entry-level")
+    elif not count:
+        lines.append("No fresh matches yet. Monitoring continues.")
+    if not send_telegram("\n\n".join(lines), dry_run):
+        return False
+    if not dry_run:
+        state = dict(slot=slot, sent_at=now.isoformat(), reviewed=reviewed)
+        SUMMARY_PATH.write_text(json.dumps(state, sort_keys=True, indent=2) + "\n")
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--summaries", action="store_true")
     args = ap.parse_args()
 
     first_run = not SEEN_PATH.exists()
@@ -491,6 +560,8 @@ def main():
           f"{sum(len(v) for k, v in COMPANIES.items() if not k.startswith('_'))} boards"
           f" ({len(dead)} unreachable)")
 
+    if not jobs and dead:
+        raise SystemExit("Job sources unavailable, keeping existing state")
     matched = [j for j in jobs if j.get("url", "").startswith("https://") and wanted(j)]
     print(f"{len(matched)} match your filters")
 
@@ -508,7 +579,8 @@ def main():
                f"{sum(len(v) for k, v in COMPANIES.items() if not k.startswith('_'))} boards, "
                f"{len(matched)} matching roles baselined. "
                f"You'll get a ping for every new one from here on.")
-        send_telegram(msg, args.dry_run)
+        if not send_telegram(msg, args.dry_run):
+            raise SystemExit("Telegram initialization failed")
     else:
         cap = CONFIG.get("max_individual_messages", 12)
         individual, overflow = new[:cap], new[cap:]
@@ -534,6 +606,12 @@ def main():
     if not args.dry_run:
         SEEN_PATH.write_text(json.dumps(seen, indent=0, sort_keys=True))
 
+    failed = any(job["uid"] not in seen for job in new)
+    if args.summaries and not first_run:
+        if not send_summary(jobs, matched, seen, dead, datetime.now(timezone.utc), args.dry_run):
+            failed = True
+    if failed:
+        raise SystemExit("Telegram delivery incomplete, undelivered jobs remain pending")
     if dead:
         print("unreachable boards:", ", ".join(dead[:15]))
 

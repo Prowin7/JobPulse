@@ -2,9 +2,15 @@ name: Poll job boards
 
 on:
   schedule:
-    # every 20 minutes. GitHub's free cron is best-effort and can run late
-    # during peak load - occasionally you'll see a 30-40 min gap.
-    - cron: "*/20 * * * *"
+    # Offset the checks from the top of the hour. Scheduled runs are best effort.
+    - cron: "7,27,47 * * * *"
+  push:
+    branches: [master]
+    paths: [poll.py, config.json, '.github/workflows/poll.yml']
+  workflow_run:
+    workflows: ["Discover new company boards"]
+    branches: [master]
+    types: [completed]
   workflow_dispatch: {}
 
 permissions:
@@ -17,8 +23,11 @@ concurrency:
 jobs:
   poll:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: master
 
       - uses: actions/setup-python@v5
         with:
@@ -30,6 +39,12 @@ jobs:
       # Tectonic renders the tailored resume PDF. The binary is ~25MB and the
       # font/package files it pulls on first use are cached, so a warm run adds
       # only a few seconds.
+      - name: Run offline tests
+        run: |
+          python3 tests/test_bot.py
+          python3 tests/test_priorities.py
+          python3 tests/test_digest.py
+
       - name: Cache tectonic
         id: tectonic-cache
         uses: actions/cache@v4
@@ -40,6 +55,7 @@ jobs:
           key: tectonic-v1-${{ runner.os }}
 
       - name: Install tectonic
+        continue-on-error: true
         if: steps.tectonic-cache.outputs.cache-hit != 'true'
         run: |
           mkdir -p ~/.local/bin
@@ -48,6 +64,7 @@ jobs:
           ./tectonic --version
 
       - name: Warm the LaTeX package cache
+        continue-on-error: true
         run: |
           echo "$HOME/.local/bin" >> $GITHUB_PATH
           export PATH="$HOME/.local/bin:$PATH"
@@ -57,13 +74,26 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python3 poll.py
+        run: python3 poll.py --summaries
 
       - name: Save seen list
+        if: always() && hashFiles('summary.json') != ''
         run: |
           git config user.name  "job-alert-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add seen.json
+          git add seen.json summary.json
           git diff --staged --quiet || git commit -m "seen: $(date -u +%Y-%m-%dT%H:%MZ)"
-          git pull --rebase --autostash || true
-          git push
+          if ! git diff --quiet origin/master HEAD; then
+            git pull --rebase origin master
+            git push origin HEAD:master
+          fi
+
+      - name: Notify owner of a failed check
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          curl -fsS --max-time 15 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=Job check failed. See ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" >/dev/null
