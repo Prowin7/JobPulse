@@ -145,10 +145,11 @@ LOC = compile_all(CONFIG.get("location_include") or [])
 
 
 GENERIC = compile_all(CONFIG["generic_titles"])
+PREFERRED = compile_all(CONFIG["preferred_titles"])
 YEAR_RANGE = (r"(?<![.\d])\b(\d{1,2})(?:\s*(?:[-–—]|to)\s*\d{1,2})?"
               r"\s*\+?\s*(?:years?|yrs?)\b")
 YEARS = re.compile(YEAR_RANGE + r"(?:\s+(?:in|building|working|developing|writing)\b|"
-                   r"(?:\s+of)?(?:\s+[\w-]+){0,5}\s+experience\b)", re.I)
+                   r"[’']?(?:\s+of)?(?:\s+[\w-]+){0,5}\s+experience\b|\s+of\s+(?:coding|programming|development)\b)", re.I)
 YEAR_LABEL = re.compile(r"\bexperience\s*[:–—-]\s*" + YEAR_RANGE, re.I)
 ENTRY = re.compile(r"\b(?:freshers?|new grad(?:uates?)?|entry.level|no experience required)\b", re.I)
 SKILLS = [(name, re.compile(r"(?<!\w)" + re.escape(name) + r"(?!\w)", re.I))
@@ -158,9 +159,14 @@ SKILLS = [(name, re.compile(r"(?<!\w)" + re.escape(name) + r"(?!\w)", re.I))
 def experience(description):
     """Use the strictest stated lower bound, ignoring explicit preferences."""
     values = []
+    description = re.sub(r"\b(one|two|three|four|five|six|seven|eight|nine|ten)\s+(?=years?\b)",
+                         lambda m: str("zero one two three four five six seven eight nine ten".split().index(m[1].lower())) + " ",
+                         description, flags=re.I)
     for line in re.split(r"[\n;]|\.(?=\s|$)", description):
         if re.search(r"preferred|nice.to.have|optional|a plus", line, re.I):
             continue
+        if re.fullmatch(r"\s*[-•]?\s*" + YEAR_RANGE + r"\s*", line, re.I):
+            values.append(int(re.search(YEAR_RANGE, line, re.I)[1]))
         values.extend(int(m[1]) for m in YEARS.finditer(line))
         values.extend(int(m[1]) for m in YEAR_LABEL.finditer(line))
         if ENTRY.search(line):
@@ -169,11 +175,12 @@ def experience(description):
 
 
 def rank(job):
-    text = job["title"] + " " + job.get("description", "")
+    text = job["title"] + "\n" + job.get("description", "")
     hits = [name for name, pattern in SKILLS if pattern.search(text)]
-    years = experience(job.get("description", ""))
-    score = 35 + (25 if years is not None else 0) + min(40, 8 * len(hits))
-    return dict(job, hits=hits, score=score, years=years)
+    years = experience(text)
+    preferred = any(p.search(job["title"]) for p in PREFERRED)
+    score = 15 + (20 if preferred else 0) + {0: 25, 1: 15}.get(years, 0) + min(40, 8 * len(hits))
+    return dict(job, hits=hits, score=score, years=years, preferred=preferred)
 
 
 def candidate(job):
@@ -195,7 +202,7 @@ def candidate(job):
 def wanted(job):
     if not candidate(job):
         return False
-    years = experience(job.get("description", ""))
+    years = experience(job["title"] + "\n" + job.get("description", ""))
     if years is None:
         return any(p.search(job["title"]) for p in INC + INTERN)
     return years <= CONFIG["max_required_years"]
@@ -498,13 +505,13 @@ def review_jobs(jobs, excluded):
     options = {}
     for job in jobs:
         if (job["uid"] in excluded or not job.get("url", "").startswith("https://")
-                or not candidate(job) or wanted(job)):
+                or not candidate(job)):
             continue
         item = rank(job)
-        if item["years"] not in (None, 3) or not item["hits"]:
+        if item["years"] is not None or not item["hits"] or not item["preferred"]:
             continue
         options[item["uid"]] = item
-    return sorted(options.values(), key=lambda j: (j["years"] is not None, -j["score"]))
+    return sorted(options.values(), key=lambda j: -j["score"])
 
 
 def send_summary(jobs, matched, seen, dead, now, dry_run):
@@ -527,7 +534,7 @@ def send_summary(jobs, matched, seen, dead, now, dry_run):
     for job in options:
         if len(lines) > CONFIG["summary_review_limit"]:
             break
-        label = "3 yrs · stretch" if job["years"] == 3 else "verify experience"
+        label = "verify experience"
         line = (f"{job['company'][:55]} · {job['title'][:85]} · {job['location'][:55]}\n"
                 f"{label} · {', '.join(job['hits'][:3])}\n{job['url']}")
         if len(("\n\n".join(lines) + line).encode("utf-16-le")) > 7700:
@@ -541,6 +548,7 @@ def send_summary(jobs, matched, seen, dead, now, dry_run):
     if not send_telegram("\n\n".join(lines), dry_run):
         return False
     if not dry_run:
+        print(f"summary sent for {slot}, {len(reviewed)} recent review IDs")
         state = dict(slot=slot, sent_at=now.isoformat(), reviewed=reviewed)
         SUMMARY_PATH.write_text(json.dumps(state, sort_keys=True, indent=2) + "\n")
     return True
@@ -563,6 +571,9 @@ def main():
     if not jobs and dead:
         raise SystemExit("Job sources unavailable, keeping existing state")
     matched = [j for j in jobs if j.get("url", "").startswith("https://") and wanted(j)]
+    if args.summaries:
+        # Unspecified requirements go to review, even for junior-sounding titles.
+        matched = [job for job in matched if rank(job)["years"] is not None]
     print(f"{len(matched)} match your filters")
 
     unique = {j["uid"]: j for j in matched if j["uid"] not in seen}
@@ -610,6 +621,7 @@ def main():
     if args.summaries and not first_run:
         if not send_summary(jobs, matched, seen, dead, datetime.now(timezone.utc), args.dry_run):
             failed = True
+    print(f"{sum(j['uid'] in seen for j in new)} new jobs recorded")
     if failed:
         raise SystemExit("Telegram delivery incomplete, undelivered jobs remain pending")
     if dead:

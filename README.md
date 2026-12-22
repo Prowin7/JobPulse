@@ -12,7 +12,7 @@ a report even when no jobs are new. Missed windows collapse into the latest
 one. No reports go out before 08:00. Each report includes the current scan,
 the number of new alerts recorded since the previous report and up to five
 additional roles matching a configured skill. These are labeled for review
-because their experience requirement is unclear or starts at three years.
+because their experience requirement is unclear.
 Review suggestions rotate after seven days and never suppress a later direct
 alert. The workflow stores report timing and reviewed IDs in `summary.json`.
 Run `python3 poll.py --dry-run --summaries` to preview without sending.
@@ -107,11 +107,11 @@ regexes, matched case-insensitively against the job title.
 
 Generic software titles in `generic_titles` qualify only when the description
 mentions entry-level hiring or an experience requirement within
-`max_required_years` (default 2). Explicit junior titles still qualify when
-experience is unknown. The parser takes the highest lower bound it finds,
+`max_required_years` (default 1). In scheduled runs, roles without an experience signal go to review only.
+Manual runs without `--summaries` also allow explicit junior titles. The parser takes the highest lower bound it finds,
 so review roles with alternative qualifications or preferred skills manually.
-A priority score gives 35 points for passing the filters, 25 for explicit
-experience evidence and 8 per matching `priority_skills` entry up to 40.
+A priority score gives 15 base points, 20 for a preferred title, 25 for a zero-year
+minimum or 15 for a one-year minimum and 8 per matching `priority_skills` entry up to 40.
 This ranks new openings before the individual alert cap. The digest splits at
 Telegram's size limit. Failed batches remain eligible for the next run.
 

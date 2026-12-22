@@ -52,7 +52,13 @@ class Digest(unittest.TestCase):
 
     def test_stretch(self):
         self.scan(8, [dict(JOB, description="Experience - 3 to 12 years. Python")], True)
-        self.assertIn("stretch", self.send.call_args.args[0])
+        self.assertNotIn(JOB["url"], self.send.call_args.args[0])
+        for phrase in ["2+ years of experience", "three years of experience", "2-4 years in Python"]:
+            job = dict(JOB, description=phrase + " with Python")
+            self.assertFalse(poll.wanted(job))
+            self.assertFalse(poll.review_jobs([job], set()))
+        for phrase in ["0-2 years of experience", "1–3 years of experience"]:
+            self.assertTrue(poll.wanted(dict(JOB, description=phrase)))
         self.assertFalse(poll.SUMMARY_PATH.exists())
         self.assertEqual(poll.experience("4–8 years in data infrastructure"), 4)
         self.assertFalse(poll.review_jobs([dict(JOB, description="4+ years building Python services")], set()))

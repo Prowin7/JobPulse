@@ -56,7 +56,8 @@
     "sales",
     "marketing",
     "recruiter",
-    "account executive"
+    "account executive",
+    "\\b(?:recruiting|finance trainee|civil engineer|mechanical engineer|operations associate|accounting|human resources|business development|financial analyst|customer service|field sales)\\b"
   ],
   "internship_include": [
     "intern\\b",
@@ -88,7 +89,7 @@
     "\\b(?:developer|engineer),? (?:backend|frontend|full[ -]?stack|python|ios)\\b",
     "\\b(?:deployment|infrastructure|ai|analytics|data|site reliability) engineer\\b"
   ],
-  "max_required_years": 2,
+  "max_required_years": 1,
   "priority_skills": [
     "Python",
     "FastAPI",
@@ -155,5 +156,8 @@
     14,
     20
   ],
-  "summary_review_limit": 5
+  "summary_review_limit": 5,
+  "preferred_titles": [
+    "\\b(?:software|backend|back.end|full.stack|fullstack|platform|cloud|python|api|sde|swe|node\\.?js|react|frontend|ios)\\b"
+  ]
 }
