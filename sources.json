@@ -1,0 +1,63 @@
+{
+  "workday": {
+    "adobe": [
+      "wd5",
+      "external_experienced"
+    ],
+    "hpe": [
+      "wd5",
+      "jobsathpe"
+    ],
+    "ingrammicro": [
+      "wd5",
+      "IngramMicro"
+    ],
+    "nttlimited": [
+      "wd3",
+      "NTT_Careers"
+    ],
+    "salesforce": [
+      "wd12",
+      "External_Career_Site"
+    ],
+    "nvidia": [
+      "wd5",
+      "NVIDIAExternalCareerSite"
+    ],
+    "mastercard": [
+      "wd1",
+      "CorporateCareers"
+    ]
+  },
+  "zoho": {
+    "pragmaedge": "https://pragmaedge.zohorecruit.in/jobs/careers"
+  },
+  "keka": {
+    "metaplore": true,
+    "10decoders": true,
+    "eovdigital": true
+  },
+  "oracle": {
+    "oracle": [
+      "https://eeho.fa.us2.oraclecloud.com",
+      "CX_45001"
+    ]
+  },
+  "freshteam": {
+    "bridgeintel": true
+  },
+  "yc": {
+    "yc-india": true
+  },
+  "icims": {
+    "appliedsystems": "https://india-appliedsystems.icims.com/jobs/search?in_iframe=1"
+  },
+  "direct": {
+    "amazon": "https://www.amazon.jobs/en/search.json"
+  },
+  "darwinbox": {
+    "dbx": [
+      "https://dbx.darwinbox.in/ms/candidatev2/main/careers/jobDetails/a6a4243e20e191"
+    ]
+  }
+}

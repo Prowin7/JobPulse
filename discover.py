@@ -18,6 +18,7 @@ import sys
 import time
 
 import requests
+import leads
 
 try:
     from ddgs import DDGS
@@ -65,12 +66,12 @@ def board_is_real(ats, slug):
         return None
 
 
-def run_dorks():
+def run_dorks(sites):
     dcfg = CONFIG["discovery"]
     found = {provider: set() for provider in VALIDATORS}
 
     with DDGS() as ddgs:
-        for q in dcfg["queries"]:
+        for q in leads.funding_queries() + dcfg["queries"]:
             print(f"dork: {q}")
             try:
                 results = list(ddgs.text(q, max_results=dcfg.get("results_per_query", 30)))
@@ -82,6 +83,7 @@ def run_dorks():
             hits = 0
             for r in results:
                 href = r.get("href") or r.get("url") or ""
+                leads.capture(href, sites)
                 for pat, ats in SLUG_PATTERNS:
                     m = pat.search(href)
                     if m:
@@ -103,7 +105,9 @@ def main():
     companies = json.loads(COMPANIES_PATH.read_text())
     known = {ats: set(v) for ats, v in companies.items() if not ats.startswith("_")}
 
-    found = run_dorks()
+    extras = ROOT / "sources.json"
+    sites = json.loads(extras.read_text())
+    found = run_dorks(sites)
 
     candidates = []
     for ats, slugs in found.items():
@@ -141,6 +145,7 @@ def main():
     if args.dry_run:
         print("(dry run - companies.json not written)")
     else:
+        extras.write_text(json.dumps(sites, indent=2)+"\n")
         COMPANIES_PATH.write_text(json.dumps(out, indent=2))
 
 

@@ -3,10 +3,10 @@ name: Poll job boards
 on:
   schedule:
     # Offset the checks from the top of the hour. Scheduled runs are best effort.
-    - cron: "7,27,47 * * * *"
+    - cron: "7,22,37,52 * * * *"
   push:
     branches: [master]
-    paths: [poll.py, config.json, '.github/workflows/poll.yml']
+    paths: [poll.py, config.json, assistant_jobs.py, sources.py, sources.json, '.github/workflows/poll.yml']
   workflow_run:
     workflows: ["Discover new company boards"]
     branches: [master]
@@ -45,6 +45,27 @@ jobs:
           python3 tests/test_priorities.py
           python3 tests/test_digest.py
           python3 tests/test_boards.py
+          python3 tests/test_upgrade.py
+
+      - name: Restore encrypted application history
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: .private/activity.bin
+          key: activity-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: activity-v1-
+
+      - name: Cache MiniLM model
+        uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: ~/.cache/job-model
+          key: minilm-v1-${{ runner.os }}
+
+      - name: Enable local matching
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python -m pip install fastembed==0.10.0
 
       - name: Cache tectonic
         id: tectonic-cache
@@ -75,7 +96,19 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python3 poll.py --summaries
+          SEMANTIC_RANKING: '1'
+          HF_HUB_DISABLE_XET: '1'
+        run: |
+          export FASTEMBED_CACHE_PATH="$HOME/.cache/job-model"
+          python3 poll.py --summaries
+
+      - name: Persist encrypted application history
+        if: always() && hashFiles('.private/activity.bin') != ''
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .private/activity.bin
+          key: activity-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Save seen list
         if: always() && hashFiles('summary.json') != ''

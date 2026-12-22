@@ -33,7 +33,7 @@ jobs:
         run: |
           git config user.name  "job-alert-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add companies.json
+          git add companies.json sources.json
           git diff --staged --quiet || git commit -m "discover: $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase --autostash || true
           git push

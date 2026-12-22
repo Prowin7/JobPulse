@@ -57,7 +57,8 @@
     "marketing",
     "recruiter",
     "account executive",
-    "\\b(?:recruiting|finance trainee|civil engineer|mechanical engineer|operations associate|accounting|human resources|business development|financial analyst|customer service|field sales)\\b"
+    "\\b(?:recruiting|finance trainee|civil engineer|mechanical engineer|operations associate|accounting|human resources|business development|financial analyst|customer service|field sales)\\b",
+    "\\b(?:apprentice|contractor|contract|temporary|freelance|part.time|fixed.term)\\b"
   ],
   "internship_include": [
     "intern\\b",
@@ -75,7 +76,8 @@
     "\\b(?:sde|swe)\\b",
     "\\b(?:cloud|api|ios|mobile|node\\.?js|react|application|integration|founding|product|systems?|devops) (?:engineer|developer)\\b",
     "\\b(?:developer|engineer),? (?:backend|frontend|full[ -]?stack|python|ios)\\b",
-    "\\b(?:deployment|infrastructure|ai|analytics|data|site reliability) engineer\\b"
+    "\\b(?:deployment|infrastructure|ai|analytics|data|site reliability) engineer\\b",
+    "\\b(?:member of technical staff|software development specialist|software programmer|forward deployed engineer|software engineering associate)\\b"
   ],
   "max_required_years": 1,
   "priority_skills": [
@@ -107,7 +109,7 @@
   ],
   "compact_alerts": true,
   "auto_resume": true,
-  "telegram_actions": false,
+  "telegram_actions": true,
   "max_individual_messages": 12,
   "_max_note": "If a single run finds more new jobs than this, the overflow is rolled into one digest message instead of N separate pings.",
   "jd_max_chars": 12000,
@@ -136,7 +138,12 @@
       "site:job-boards.greenhouse.io \"Full Stack Developer\" India",
       "site:job-boards.greenhouse.io \"Software Engineer\" India",
       "site:jobs.smartrecruiters.com \"Software Engineer\" India",
-      "site:jobs.smartrecruiters.com \"Associate\" Bengaluru developer"
+      "site:jobs.smartrecruiters.com \"Associate\" Bengaluru developer",
+      "site:keka.com/careers \"software engineer\" India",
+      "site:darwinbox.in/ms \"software engineer\" India",
+      "site:zohorecruit.in/jobs \"software engineer\" India",
+      "site:freshteam.com/jobs \"software engineer\" India",
+      "site:icims.com/jobs \"software engineer\" India"
     ],
     "results_per_query": 30,
     "delay_between_queries_sec": 4

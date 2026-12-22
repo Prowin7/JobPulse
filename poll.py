@@ -21,12 +21,18 @@ from datetime import datetime, timedelta, timezone
 import requests
 from boards import Rotation, board_key
 
+import sources
+import assistant_jobs as assistant
+
 PLAN = None
+HISTORY = None
 PREFIXES = dict(gh="greenhouse", lv="lever", ab="ashby", rc="recruitee", sr="smartrecruiters")
 
 ROOT = pathlib.Path(__file__).resolve().parent
 CONFIG = json.loads((ROOT / "config.json").read_text())
 COMPANIES = json.loads((ROOT / "companies.json").read_text())
+PREFIXES.update({v:k for k,v in sources.PREFIX.items()})
+COMPANIES.update({provider:list(entries) for provider,entries in sources.SITES.items()})
 SEEN_PATH = ROOT / "seen.json"
 
 UA = {"User-Agent": "Mozilla/5.0 (compatible; personal-job-alert/1.0)"}
@@ -68,6 +74,7 @@ def fetch_greenhouse(slug):
             "title": j.get("title", ""),
             "location": (j.get("location") or {}).get("name", ""),
             "description": plain_text(j.get("content")),
+            "posted": j.get("first_published"),
             "url": j.get("absolute_url", ""),
         })
     return out
@@ -85,6 +92,7 @@ def fetch_lever(slug):
             "uid": f"lv:{slug}:{j.get('id')}",
             "company": slug,
             "title": j.get("text", ""),
+            "kind": cats.get("commitment"),
             "location": " | ".join(filter(None, [cats.get("location"), *(cats.get("allLocations") or [])])),
             "description": "\n".join([j.get("descriptionPlain") or plain_text(j.get("description")),
                                       *(plain_text(x.get("content")) for x in j.get("lists") or [])]),
@@ -107,6 +115,9 @@ def fetch_ashby(slug):
             "location": " | ".join(filter(None, [j.get("location"),
                          *(x.get("location") for x in j.get("secondaryLocations") or [] if isinstance(x, dict))])),
             "description": j.get("descriptionPlain") or plain_text(j.get("descriptionHtml")),
+            "kind": j.get("employmentType"),
+            "posted": j.get("publishedAt"),
+            "salary": (j.get("compensation") or {}).get("compensationTierSummary"),
             "url": j.get("jobUrl", ""),
         })
     return out
@@ -152,6 +163,7 @@ def fetch_smartrecruiters(slug):
             job = dict(uid=f"sr:{slug}:{uid}", company=slug, title=row["name"],
                        location=", ".join(filter(None, [loc.get("city"), "India"])),
                        url=f"https://jobs.smartrecruiters.com/{slug}/{uid}", description="")
+            job.update(kind=(row.get("typeOfEmployment") or {}).get("label"), posted=row.get("releasedDate"))
             if candidate(job):
                 try:
                     detail = get_json(f"{base}/{uid}")
@@ -171,6 +183,10 @@ def fetch_smartrecruiters(slug):
 
 FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby,
             "recruitee": fetch_recruitee, "smartrecruiters": fetch_smartrecruiters}
+
+
+FETCHERS.update({provider: (lambda slug, a=provider: sources.fetch(a, slug, candidate))
+                 for provider in sources.PROVIDERS})
 
 
 def fetch_all():
@@ -218,7 +234,7 @@ YEAR_RANGE = (r"(?<![.\d])\b(\d{1,2})(?:\s*(?:[-–—]|to)\s*\d{1,2})?"
 YEARS = re.compile(YEAR_RANGE + r"(?:\s+(?:in|building|working|developing|writing)\b|"
                    r"[’']?(?:\s+of)?(?:\s+[\w-]+){0,5}\s+experience\b|\s+of\s+(?:coding|programming|development)\b)", re.I)
 YEAR_LABEL = re.compile(r"\bexperience\s*[:–—-]\s*" + YEAR_RANGE, re.I)
-ENTRY = re.compile(r"\b(?:freshers?|new grad(?:uates?)?|entry.level|no experience required)\b", re.I)
+ENTRY = re.compile(r"\b(?:freshers?|new grads?(?:uates?)?|entry.level|no experience required)\b", re.I)
 SKILLS = [(name, re.compile(r"(?<!\w)" + re.escape(name) + r"(?!\w)", re.I))
           for name in CONFIG["priority_skills"]]
 
@@ -236,6 +252,8 @@ def experience(description):
             values.append(int(re.search(YEAR_RANGE, line, re.I)[1]))
         values.extend(int(m[1]) for m in YEARS.finditer(line))
         values.extend(int(m[1]) for m in YEAR_LABEL.finditer(line))
+        for m in re.finditer(r"\b(\d+)\+?\s+months?\s+(?:of )?(?:professional )?experience", line, re.I):
+            values.append((int(m[1])+11)//12)
         if ENTRY.search(line):
             values.append(0)
     return max(values, default=None)
@@ -247,7 +265,9 @@ def rank(job):
     years = experience(text)
     preferred = any(p.search(job["title"]) for p in PREFERRED)
     score = 15 + (20 if preferred else 0) + {0: 25, 1: 15}.get(years, 0) + min(40, 8 * len(hits))
-    return dict(job, hits=hits, score=score, years=years, preferred=preferred)
+    related = assistant.related(text, hits)
+    score = min(100, score + min(9, 3*len(related)))
+    return dict(job, hits=hits, score=score, years=years, preferred=preferred, related=related)
 
 
 def india_location(location):
@@ -267,6 +287,9 @@ def india_location(location):
 def candidate(job):
     title = job["title"]
 
+    if re.search(r"part[ _-]?time|contract|intern|temporary|apprentice|freelance|fixed[ _-]?term",
+                 str(job.get("kind") or ""), re.I):
+        return False
     if any(p.search(title) for p in EXC):
         return False
 
@@ -360,7 +383,7 @@ def format_job(job):
     loc = job["location"] or "location n/a"
     return (
         f"NEW: {job['title']}\n"
-        f"{job['company'].replace('-', ' ').title()} - {loc}\n"
+        f"{job.get('employer') or job['company'].replace('-', ' ').title()} - {loc}\n"
         f"{job['url']}"
     )
 
@@ -396,21 +419,21 @@ def split_message(text, limit=MESSAGE_LIMIT):
     return chunks or [""]
 
 
-def job_key(job):
-    # Callback data is limited to 64 bytes. Resolve keys against live jobs only.
-    return hashlib.sha256(job["uid"].encode()).hexdigest()[:24]
-
-
-STATES = ("Saved", "Applied", "Skipped")
+job_key = assistant.key
+STATES = assistant.STATES
 
 
 def keyboard(job, selected=None):
     key = job_key(job)
-    actions = [{"text": "Apply", "url": job["url"]},
-               {"text": "Resume", "callback_data": f"Resume:{key}"}]
-    states = [{"text": ("✓ " if selected == label else "") + label,
-               "callback_data": f"{label}:{key}"} for label in STATES]
-    return {"inline_keyboard": [actions, states]}
+    def button(label):
+        return {"text": ("✓ " if selected == label else "") + label,
+                "callback_data": f"{label}:{key}"}
+    rows = [[{"text": "Apply", "url": job["url"]}, button("Resume")],
+            [button("Referral"), button("Email")],
+            [button(s) for s in STATES[:3]], [button(s) for s in STATES[3:]]]
+    if selected == "Skipped":
+        rows += [[button(r) for r in assistant.REASONS[:2]], [button(r) for r in assistant.REASONS[2:]]]
+    return {"inline_keyboard": rows}
 
 
 def telegram_call(method, **payload):
@@ -422,30 +445,60 @@ def telegram_call(method, **payload):
 
 
 def process_actions(jobs):
-    # Dedicated private chat only. Status lives on the original message, never in git.
+    # Dedicated private chat only. No raw updates in logs or git.
     chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
     if not chat.isdecimal() or not os.environ.get("TELEGRAM_BOT_TOKEN"):
         return
-    lookup = {job_key(job): job for job in jobs}
+    lookup = {job_key(job): job for job in jobs if job.get("location")}
     try:
-        updates = telegram_call("getUpdates", limit=30, allowed_updates=["callback_query"])
+        updates = telegram_call("getUpdates", limit=30, allowed_updates=["callback_query", "message"])
         for update in updates:
+            incoming = update.get("message", {})
+            if (str(incoming.get("chat", {}).get("id")) == chat and
+                    str(incoming.get("from", {}).get("id")) == chat):
+                if incoming.get("text") == "/stats" and HISTORY:
+                    send_telegram(HISTORY.report() or "No tracked applications yet.")
+                for source, link in assistant.forwarded(incoming):
+                    forwarded = dict(company=source, title="Forwarded listing", location="Unverified",
+                                     url=link, uid="manual:"+link, hits=[], description="")
+                    if HISTORY:
+                        if HISTORY.lookup(job_key(forwarded)):
+                            continue
+                        HISTORY.remember(forwarded)
+                    controls = keyboard(forwarded)
+                    controls["inline_keyboard"][0] = controls["inline_keyboard"][0][:1]
+                    controls["inline_keyboard"].pop(1)
+                    send_telegram(f"Private {source} bookmark · verify India and experience\n{link}",
+                                  markup=controls)
+                continue
             query = update.get("callback_query", {})
             msg = query.get("message", {})
             if (str(msg.get("chat", {}).get("id")) != chat
                     or str(query.get("from", {}).get("id")) != chat):
                 continue
             action, _, key = query.get("data", "").partition(":")
-            if action not in (*STATES, "Resume"):
+            if action not in (*STATES, *assistant.REASONS, "Resume", "Referral", "Email"):
                 continue
-            job = lookup.get(key)
+            job = (HISTORY.lookup(key) if HISTORY else None) or lookup.get(key)
             if not job:
                 send_telegram("This job is currently unavailable. Check the original link.")
+            elif action in ("Email", "Referral"):
+                send_telegram(assistant.draft(job, action))
             elif action == "Resume":
                 if not send_resume(job):
                     send_telegram("Resume generation failed. Try again using the Resume button.")
             else:
-                markup = keyboard(job, action)
+                reason = action if action in assistant.REASONS else ""
+                if reason:
+                    action = "Skipped"
+                if HISTORY:
+                    HISTORY.mark(job if "hits" in job else rank(job), action, reason)
+                markup = keyboard(job, action if not reason else None)
+                if reason:
+                    markup["inline_keyboard"][2][2]["text"] = "✓ Skipped"
+                if job["uid"].startswith("manual:"):
+                    markup["inline_keyboard"][0] = markup["inline_keyboard"][0][:1]
+                    markup["inline_keyboard"].pop(1)
                 if markup != msg.get("reply_markup"):
                     try:
                         telegram_call("editMessageReplyMarkup", chat_id=chat,
@@ -456,6 +509,8 @@ def process_actions(jobs):
                             raise
             time.sleep(5)
         if updates:
+            if HISTORY:
+                HISTORY.save()
             telegram_call("getUpdates", offset=updates[-1]["update_id"] + 1, limit=1)
     except (requests.RequestException, KeyError, ValueError) as exc:
         print(f"Telegram actions failed ({type(exc).__name__})", file=sys.stderr)
@@ -464,11 +519,7 @@ def process_actions(jobs):
 def send_job_alert(job, jd_text, dry_run=False):
     """The alert itself: header, link, and the full JD in one or more messages."""
     if CONFIG["compact_alerts"]:
-        years = job.get("years")
-        detail = f"{years}+ yrs" if years is not None else "Experience unclear"
-        summary = format_job(job) + f"\nPriority {job['score']}/100 · {detail}"
-        if job["hits"]:
-            summary += "\nSkills: " + ", ".join(job["hits"][:6])
+        summary = format_job(job) + "\n" + assistant.summary(job)
         if CONFIG["telegram_actions"] and os.getenv("TELEGRAM_CHAT_ID", "").strip().isdecimal():
             return send_telegram(summary, dry_run, keyboard(job))
         return send_telegram(summary, dry_run)
@@ -500,6 +551,8 @@ def deliver(job, dry_run=False):
             print(f"  JD fetch skipped ({type(e).__name__})", file=sys.stderr)
 
     alert_sent = send_job_alert(job, jd_text, dry_run)
+    if alert_sent and HISTORY:
+        HISTORY.remember(job)
     if not alert_sent or not CONFIG["auto_resume"] or not tailor:
         return alert_sent
     if not dry_run:
@@ -514,7 +567,7 @@ def send_resume(job, dry_run=False):
         r = tailor.build(
             job["url"],
             jd_text=jd_text or None,     # reuse what we already fetched
-            company=job["company"].replace("-", " ").title(),
+            company=job.get("employer") or job["company"].replace("-", " ").title(),
             role=job["title"],
             out_dir=RESUME_OUT,
         )
@@ -526,7 +579,7 @@ def send_resume(job, dry_run=False):
     # to the phone automation, and the PDF caption must not re-trigger it.
     caption = (
         f"TAILORED RESUME: {job['title']}\n"
-        f"{job['company'].replace('-', ' ').title()} - "
+        f"{job.get('employer') or job['company'].replace('-', ' ').title()} - "
         f"{job['location'] or 'location n/a'}\n"
         f"{job['url']}\n\nATS match: {r['coverage']:.0f}%"
     )
@@ -607,6 +660,8 @@ def send_summary(jobs, matched, seen, dead, now, dry_run):
               f"{total-len(dead)}/{total} boards reached · {len(jobs):,} postings\n"
               f"{len(matched)} match now · {count} new alerts since "
               f"{datetime.fromisoformat(last).astimezone(IST):%d %b %H:%M} IST")
+    if HISTORY and HISTORY.report():
+        header += "\n" + HISTORY.report()
     if PLAN:
         local_count = sum(bool(j["location"]) for j in jobs)
         header += (f"\nIndia: {local_count:,} postings on {len(india_boards(jobs))} boards"
@@ -645,7 +700,7 @@ def india_boards(jobs):
 
 
 def main():
-    global PLAN
+    global PLAN, HISTORY
     PLAN = Rotation(COMPANIES, FETCHERS, CONFIG["rotation_batch"], CONFIG["recent_india_limit"],
                     directory=ROOT/"boards", state=ROOT/"rotation.json")
     ap = argparse.ArgumentParser()
@@ -653,6 +708,10 @@ def main():
     ap.add_argument("--summaries", action="store_true")
     args = ap.parse_args()
 
+    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    if not args.dry_run and CONFIG["telegram_actions"] and token:
+        HISTORY = assistant.History(ROOT/".private"/"activity.bin", token)
+        process_actions([])
     first_run = not SEEN_PATH.exists()
     seen = {} if first_run else json.loads(SEEN_PATH.read_text())
 
@@ -670,7 +729,8 @@ def main():
     print(f"{len(matched)} match your filters")
 
     unique = {j["uid"]: j for j in matched if j["uid"] not in seen}
-    new = sorted(map(rank, unique.values()), key=lambda j: -j["score"])
+    new = assistant.rerank(list(map(rank, unique.values())), HISTORY,
+                           os.environ.get("SEMANTIC_RANKING") == "1")
     print(f"{len(new)} are new since last run")
 
     now = datetime.now(timezone.utc).isoformat()
@@ -696,8 +756,8 @@ def main():
 
         send_digests(overflow, seen, now, args.dry_run)
 
-    if CONFIG["telegram_actions"] and not args.dry_run:
-        process_actions(jobs)
+    if HISTORY:
+        HISTORY.save()
 
     # prune old entries so seen.json doesn't grow forever
     cutoff = datetime.now(timezone.utc) - timedelta(days=CONFIG.get("seen_retention_days", 60))

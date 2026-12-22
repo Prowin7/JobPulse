@@ -1,7 +1,7 @@
 # Telegram job alert bot
 
 The bot sends compact Telegram alerts with an application link and a tailored PDF.
-It requests checks at minutes 07, 27 and 47, after discovery completes, and when
+It requests checks at minutes 07, 22, 37 and 52, after discovery completes, and when
 the polling code, config or workflow changes on master. GitHub may delay or skip
 scheduled runs. Use the Poll job boards workflow's manual run for an extra check.
 
@@ -26,17 +26,17 @@ Two layers, because they solve different problems:
 | Layer | Runs | Job |
 |---|---|---|
 | `discover.py` | every 6h | Search-engine dorks against `greenhouse.io`, `lever.co`, `ashbyhq.com`. Pulls the company slug out of every result URL, checks the board's public API actually responds, and appends it to `companies.json`. |
-| `poll.py` | every 20 min | Hits each tracked board's public JSON API, filters titles, compares against `seen.json`, Telegrams anything new. |
+| `poll.py` | every 15 min | Hits each tracked board's public JSON API, filters titles, compares against `seen.json`, Telegrams anything new. |
 
-The reason for the split: **search engines index a job page days after it goes up.**
-If the dork were the alert trigger, you'd hear about roles late. So the dork only
-finds *companies* (which change slowly), and the ATS APIs deliver the actual alerts
-(within ~20 min of posting). You never write a company list — it builds itself.
-
-There's a seed list of ~40 boards in `companies.json` so it works on day one.
-Dead slugs get pruned automatically.
-
----
+Discovery looks for new company boards and uses Entrackr, Inc42 and
+YourStory funding headlines to find additional employers. Only actual public
+postings enter the alert pipeline. DDGS results and availability vary.
+`sources.json` includes Workday, Keka, Zoho Recruit, Oracle, YC, Darwinbox,
+Freshteam and iCIMS. The direct adapter accepts reviewed employer career URLs
+with JobPosting JSON-LD. Dynamic pages and closed or rate-limited boards
+may return incomplete results. One failed board does not stop the others.
+Each Workday check covers up to 80 India search results per employer and Oracle
+up to 100. The bot does not log into social networks or read a mailbox.
 
 ## Setup
 
@@ -97,7 +97,7 @@ Everything lives in `config.json`.
 **Only India-based roles:**
 
 ```json
-"location_include": ["india", "bangalore", "bengaluru", "hyderabad", "pune", "chennai", "gurgaon", "noida", "remote"]
+"location_include": ["india", "bangalore", "bengaluru", "hyderabad", "pune", "chennai", "gurgaon", "noida"]
 ```
 
 **Getting a title you don't want?** Add a pattern to `title_exclude` — they're
@@ -119,27 +119,32 @@ Compact alerts keep the `NEW:` prefix. If your phone automation needs the
 full description, set `compact_alerts` to false. In that mode `jd_max_chars`
 limits the description. Automatic PDF delivery remains enabled by default.
 
-### Optional private Telegram buttons
+### Telegram actions and matching
 
-Use only with a dedicated private bot with a numeric user chat ID, no webhook
-and no other update consumer. This mode consumes incoming updates and limits
-future Telegram updates to callback queries. Leave it disabled on shared bots.
-For on-demand PDFs, set these three values in config.json.
+Use a dedicated bot in a one-to-one chat. Set `telegram_actions` to false
+if another service uses getUpdates or a webhook. Telegram actions are enabled
+for private chats. Apply opens the form. The next poll handles Resume, Saved,
+Applied, Interview, Rejected, Skipped and skip reasons. Telegram can time out
+the button spinner before the poll. Referral and Email create private drafts
+only. Fill in placeholders before sending. Type `/stats` for totals.
+Forward a canonical LinkedIn job or Naukri job-listings URL as Telegram text
+to bookmark it privately. Email tracking redirects and attachments are ignored.
+Bookmarks do not count as verified openings. No one is contacted automatically.
 
-```json
-{
-  "compact_alerts": true,
-  "telegram_actions": true,
-  "auto_resume": false
-}
-```
+The optional local MiniLM encoder compares new descriptions with the skill
+profile in assistant_jobs.py. It contributes 20% of the ranking; related skills
+and feedback add small bounded adjustments. Application and interview outcomes
+raise similar matches. Only explicit location and skill skip reasons reduce scores.
+Rejections are recorded without penalties. Mandatory experience and location
+checks precede ranking. Missing employment type is treated as unknown. Explicit
+internships, contracts and part-time roles are filtered out.
 
-Apply opens the posting immediately. Resume, Saved, Applied and Skipped run
-on the next scheduled poll (about 20 minutes, sometimes longer). Telegram's
-button spinner may time out first. The bot processes up to 30 updates per
-poll and needs the posting to still be available. Status is a checkmark
-on the original individual alert, kept out of the public Git history.
-Digest entries are links only. No button submits an application.
+Application status and job snapshots are held in SQLite and encrypted with
+Fernet using a key derived from the Telegram bot secret. Only ciphertext goes
+to the Actions cache, never the git ledger. Cache eviction or rotating the bot
+token can lose history. This is not a permanent backup. Normal delivery
+continues without the optional model. To use MiniLM locally install
+`fastembed==0.10.0` and set `SEMANTIC_RANKING=1`.
 
 **Add a company by hand:** find the slug in the board URL
 (`jobs.lever.co/acme/...` → `acme`) and drop it in the right list in `companies.json`.

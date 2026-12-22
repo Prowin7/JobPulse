@@ -6,3 +6,5 @@ __pycache__/
 # tailored resumes are build artifacts, rebuilt per job
 resume/out/
 .venv/
+
+.private/
