@@ -24,6 +24,9 @@ from boards import Rotation, board_key
 import sources
 import assistant_jobs as assistant
 
+import telegram_bridge as bridge
+
+WORKER = None
 PLAN = None
 HISTORY = None
 PREFIXES = dict(gh="greenhouse", lv="lever", ab="ashby", rc="recruitee", sr="smartrecruiters")
@@ -347,7 +350,7 @@ def send_telegram(text, dry_run=False, markup=None):
     return False
 
 
-def send_telegram_document(path, caption, dry_run=False):
+def send_telegram_document(path, caption, dry_run=False, ident=None):
     """Send the tailored PDF as a document, with the job details as its caption."""
     if dry_run:
         print("--- WOULD SEND DOCUMENT ---")
@@ -373,6 +376,8 @@ def send_telegram_document(path, caption, dry_run=False):
                     timeout=90,
                 )
             if r.status_code == 200:
+                if WORKER and ident:
+                    worker_sync(done=ident, pdf=r.json()["result"]["document"]["file_id"])
                 return True
             print(f"  document send failed ({r.status_code}), retrying...", file=sys.stderr)
         except Exception as e:
@@ -444,6 +449,45 @@ def telegram_call(method, **payload):
                              json=payload, timeout=TIMEOUT)
     response.raise_for_status()
     return response.json()["result"]
+
+
+def worker_sync(**payload):
+    try:
+        return bridge.sync(WORKER, **payload)
+    except (requests.RequestException, ValueError):
+        print("::warning::Telegram Worker sync failed. Continuing scan.", file=sys.stderr)
+
+
+def receive_actions():
+    global WORKER
+    try:
+        url = telegram_call("getWebhookInfo")["url"]
+    except (requests.RequestException, ValueError, KeyError):
+        print("::warning::Cannot check Telegram delivery mode")
+        return
+    if not url:
+        return process_actions([])
+    WORKER = bridge.trusted(url)
+    if not WORKER:
+        print("::warning::Unrecognized webhook. Skipping private history sync.")
+        return
+    rows = worker_sync(pull=True)
+    if rows is None:
+        return
+    pending = []
+    for row in rows:
+        job = HISTORY.lookup(row["id"])
+        if job and row["status"]:
+            HISTORY.mark(job, row["status"], row["reason"])
+        if row["pending"]:
+            pending.append((row["id"], job))
+    # Retry missing registrations after a temporary network outage.
+    recent = HISTORY.db.execute("SELECT data FROM jobs ORDER BY updated DESC LIMIT 30")
+    worker_sync(rows=[bridge.record(json.loads(data)) for data, in recent])
+    for ident, job in pending[:3]:
+        if not job or not send_resume(job):
+            if send_telegram("PDF unavailable. Check that the job is still open and try again."):
+                worker_sync(done=ident)
 
 
 def process_actions(jobs):
@@ -552,6 +596,8 @@ def deliver(job, dry_run=False):
         except (Exception, SystemExit) as e:
             print(f"  JD fetch skipped ({type(e).__name__})", file=sys.stderr)
 
+    if WORKER and not dry_run:
+        worker_sync(rows=[bridge.record(job)])
     alert_sent = send_job_alert(job, jd_text, dry_run)
     if alert_sent and HISTORY:
         HISTORY.remember(job)
@@ -590,7 +636,7 @@ def send_resume(job, dry_run=False):
     if r["gaps"]:
         caption += f"\nGaps: {', '.join(r['gaps'][:4])}"
 
-    return send_telegram_document(r["pdf"], caption, dry_run)
+    return send_telegram_document(r["pdf"], caption, dry_run, job_key(job))
 
 
 def send_digests(jobs, seen, now, dry_run):
@@ -713,7 +759,7 @@ def main():
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     if not args.dry_run and CONFIG["telegram_actions"] and token:
         HISTORY = assistant.History(ROOT/".private"/"activity.bin", token)
-        process_actions([])
+        receive_actions()
     first_run = not SEEN_PATH.exists()
     seen = {} if first_run else json.loads(SEEN_PATH.read_text())
 

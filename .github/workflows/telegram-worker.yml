@@ -1,0 +1,56 @@
+name: Telegram instant buttons
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [deploy, poll]
+        default: deploy
+        description: Deploy Worker or return to scheduled polling
+  push:
+    branches: [master]
+    paths: ['.github/workflows/telegram-worker.yml']
+permissions:
+  contents: read
+concurrency:
+  group: poll
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          node --test worker/test.mjs
+          pip install -r requirements.txt
+          python -m unittest discover -s tests
+      - uses: actions/cache/restore@v4
+        with:
+          path: .private/activity.bin
+          key: activity-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: activity-v1-
+      - name: Configure Telegram
+        env:
+          MODE: ${{ inputs.mode || 'deploy' }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [[ "$MODE" != poll && ( -z "$CLOUDFLARE_ACCOUNT_ID" || -z "$CLOUDFLARE_API_TOKEN" ) ]]; then
+            echo "Worker inactive. Add Cloudflare secrets and run deploy." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Worker inactive. Add Cloudflare secrets and run deploy."
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then exit 1; fi
+            exit 0
+          fi
+          python deploy_telegram.py

@@ -206,3 +206,21 @@ Directory data combines the [LastRound AI ATS directory](https://github.com/fyro
 [moonie0201/ats-directory](https://github.com/moonie0201/ats-directory) (CC0).
 The files retain provider slugs only, filtered for format, deduplicated,
 sorted and split by provider. They are snapshots, with live discovery separate.
+
+### Optional instant Telegram buttons
+
+Keep the scheduled scans on GitHub Actions. On your personal Cloudflare account,
+enable a workers.dev subdomain. In GitHub Actions repository secrets add
+`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (Workers Scripts Edit and
+D1 Edit on this account only). The existing bot token and private chat ID are reused.
+Run **Telegram instant buttons** on master with **deploy**. Check for
+“Worker, D1 and Telegram webhook verified” in the Configure Telegram step.
+Test /stats, Saved and /stats again in your private chat.
+
+The Worker holds a copy of the bot credentials in secret bindings. D1 stores
+job keys, drafts, status, skip reasons and Telegram PDF file IDs. Unmarked
+records expire after 30 days. Existing buttons depend on the restored encrypted
+cache. Resume reuses a delivered PDF or queues generation for a scheduled scan.
+Email and Referral only return text. Apply opens the original URL.
+Run the same workflow with **poll** to restore scheduled handling before
+removing the Worker and its D1 database. This retains pending Telegram updates.
