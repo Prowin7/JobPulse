@@ -36,7 +36,9 @@
     "csc": "https://csc.zohorecruit.in/jobs/Careers",
     "esyasoft": "https://esyasoft.zohorecruit.in/jobs/Careers",
     "infocusp": "https://infocusp.zohorecruit.in/jobs/Careers",
-    "ve3": "https://ve3.zohorecruit.in/jobs/Careers"
+    "ve3": "https://ve3.zohorecruit.in/jobs/Careers",
+    "metrum": "https://metrum.zohorecruit.in/jobs/Careers",
+    "staples": "https://staples.zohorecruit.in/jobs/Careers"
   },
   "keka": {
     "metaplore": true,
@@ -47,7 +49,9 @@
     "gokwik": true,
     "credhive": true,
     "comprinttechsolutions": true,
-    "tvsnext": true
+    "tvsnext": true,
+    "csdemo": true,
+    "zuddl": true
   },
   "oracle": {
     "oracle": [
@@ -62,7 +66,8 @@
     "ensemblehp-hr": true,
     "myrufarm": true,
     "pothi": true,
-    "indusnet": true
+    "indusnet": true,
+    "qsstechnosoft": true
   },
   "yc": {
     "yc-india": true
@@ -75,7 +80,8 @@
     "careers-wipfliindia": "https://careers-wipfliindia.icims.com/jobs/search?in_iframe=1",
     "careers-lmi": "https://careers-lmi.icims.com/jobs/search?in_iframe=1",
     "careers-cotiviti": "https://careers-cotiviti.icims.com/jobs/search?in_iframe=1",
-    "uscareers-idemia": "https://uscareers-idemia.icims.com/jobs/search?in_iframe=1"
+    "uscareers-idemia": "https://uscareers-idemia.icims.com/jobs/search?in_iframe=1",
+    "general-careers-curanahealth": "https://general-careers-curanahealth.icims.com/jobs/search?in_iframe=1"
   },
   "direct": {
     "amazon": "https://www.amazon.jobs/en/search.json"
