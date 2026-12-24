@@ -1,5 +1,5 @@
 {
-  "cursor": 1487,
+  "cursor": 2087,
   "india": {
     "ashby:3y-health": "2026-12-24",
     "ashby:abundant": "2026-12-24",
@@ -501,6 +501,7 @@
     "greenhouse:pumpcareers": "2026-12-23",
     "greenhouse:purestorage": "2026-12-24",
     "greenhouse:putnamassociatesllc": "2026-12-23",
+    "greenhouse:qualtrics": "2026-12-24",
     "greenhouse:quantboxresearchpte": "2026-12-23",
     "greenhouse:quantiq": "2026-12-24",
     "greenhouse:quberesearchandtechnologies": "2026-12-24",
@@ -628,6 +629,7 @@
     "greenhouse:zuora": "2026-12-24",
     "greenhouse:zyngacareers": "2026-12-23",
     "keka:10decoders": "2026-12-24",
+    "keka:21kschool": "2026-12-24",
     "keka:credhive": "2026-12-24",
     "keka:csdemo": "2026-12-24",
     "keka:eovdigital": "2026-12-24",
@@ -830,6 +832,8 @@
     "zoho:incoresemi": "2026-12-24",
     "zoho:infocusp": "2026-12-24",
     "zoho:keyvalue": "2026-12-24",
+    "zoho:netweb": "2026-12-24",
+    "zoho:playsimple": "2026-12-24",
     "zoho:pragmaedge": "2026-12-24",
     "zoho:satincorp": "2026-12-24",
     "zoho:skyroot": "2026-12-24",
