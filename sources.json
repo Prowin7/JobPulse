@@ -42,7 +42,10 @@
     "incoresemi": "https://incoresemi.zohorecruit.com/jobs/Careers",
     "gravitixtechsolutions": "https://gravitixtechsolutions.zohorecruit.in/jobs/Careers",
     "skyroot": "https://skyroot.zohorecruit.in/jobs/Careers",
-    "satincorp": "https://satincorp.zohorecruit.in/jobs/careers"
+    "satincorp": "https://satincorp.zohorecruit.in/jobs/careers",
+    "playsimple": "https://playsimple.zohorecruit.in/jobs/Careers",
+    "netweb": "https://netweb.zohorecruit.in/jobs/Careers",
+    "etontechnologies": "https://etontechnologies.zohorecruit.in/jobs/careers"
   },
   "keka": {
     "metaplore": true,
@@ -57,7 +60,8 @@
     "csdemo": true,
     "zuddl": true,
     "mintifi": true,
-    "versanetwork": true
+    "versanetwork": true,
+    "21kschool": true
   },
   "oracle": {
     "oracle": [
@@ -91,7 +95,9 @@
     "general-careers-curanahealth": "https://general-careers-curanahealth.icims.com/jobs/search?in_iframe=1",
     "careers-berkley": "https://careers-berkley.icims.com/jobs/search?in_iframe=1",
     "globalcareers-atlassian": "https://globalcareers-atlassian.icims.com/jobs/search?in_iframe=1",
-    "careers-frontdoor": "https://careers-frontdoor.icims.com/jobs/search?in_iframe=1"
+    "careers-frontdoor": "https://careers-frontdoor.icims.com/jobs/search?in_iframe=1",
+    "careers-powerschool": "https://careers-powerschool.icims.com/jobs/search?in_iframe=1",
+    "careers-mercuryinsurance": "https://careers-mercuryinsurance.icims.com/jobs/search?in_iframe=1"
   },
   "direct": {
     "amazon": "https://www.amazon.jobs/en/search.json"
