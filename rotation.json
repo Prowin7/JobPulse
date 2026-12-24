@@ -1,5 +1,5 @@
 {
-  "cursor": 287,
+  "cursor": 887,
   "india": {
     "ashby:3y-health": "2026-12-24",
     "ashby:abundant": "2026-12-24",
@@ -261,6 +261,7 @@
     "greenhouse:cambridgemobiletelematics": "2026-12-24",
     "greenhouse:cannondesign": "2026-12-24",
     "greenhouse:capco": "2026-12-24",
+    "greenhouse:castaigroupinc": "2026-12-24",
     "greenhouse:catawiki": "2026-12-24",
     "greenhouse:celigo": "2026-12-24",
     "greenhouse:celonis": "2026-12-24",
@@ -819,6 +820,7 @@
     "workday:hpe": "2026-12-24",
     "workday:ingrammicro": "2026-12-24",
     "workday:mastercard": "2026-12-24",
+    "workday:nttlimited": "2026-12-24",
     "workday:nvidia": "2026-12-24",
     "workday:salesforce": "2026-12-24",
     "yc:yc-india": "2026-12-24",
