@@ -38,7 +38,11 @@
     "infocusp": "https://infocusp.zohorecruit.in/jobs/Careers",
     "ve3": "https://ve3.zohorecruit.in/jobs/Careers",
     "metrum": "https://metrum.zohorecruit.in/jobs/Careers",
-    "staples": "https://staples.zohorecruit.in/jobs/Careers"
+    "staples": "https://staples.zohorecruit.in/jobs/Careers",
+    "incoresemi": "https://incoresemi.zohorecruit.com/jobs/Careers",
+    "gravitixtechsolutions": "https://gravitixtechsolutions.zohorecruit.in/jobs/Careers",
+    "skyroot": "https://skyroot.zohorecruit.in/jobs/Careers",
+    "satincorp": "https://satincorp.zohorecruit.in/jobs/careers"
   },
   "keka": {
     "metaplore": true,
@@ -51,7 +55,9 @@
     "comprinttechsolutions": true,
     "tvsnext": true,
     "csdemo": true,
-    "zuddl": true
+    "zuddl": true,
+    "mintifi": true,
+    "versanetwork": true
   },
   "oracle": {
     "oracle": [
@@ -67,7 +73,8 @@
     "myrufarm": true,
     "pothi": true,
     "indusnet": true,
-    "qsstechnosoft": true
+    "qsstechnosoft": true,
+    "sequoiaat": true
   },
   "yc": {
     "yc-india": true
@@ -81,7 +88,10 @@
     "careers-lmi": "https://careers-lmi.icims.com/jobs/search?in_iframe=1",
     "careers-cotiviti": "https://careers-cotiviti.icims.com/jobs/search?in_iframe=1",
     "uscareers-idemia": "https://uscareers-idemia.icims.com/jobs/search?in_iframe=1",
-    "general-careers-curanahealth": "https://general-careers-curanahealth.icims.com/jobs/search?in_iframe=1"
+    "general-careers-curanahealth": "https://general-careers-curanahealth.icims.com/jobs/search?in_iframe=1",
+    "careers-berkley": "https://careers-berkley.icims.com/jobs/search?in_iframe=1",
+    "globalcareers-atlassian": "https://globalcareers-atlassian.icims.com/jobs/search?in_iframe=1",
+    "careers-frontdoor": "https://careers-frontdoor.icims.com/jobs/search?in_iframe=1"
   },
   "direct": {
     "amazon": "https://www.amazon.jobs/en/search.json"
