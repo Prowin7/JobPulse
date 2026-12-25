@@ -1,5 +1,5 @@
 {
-  "cursor": 2687,
+  "cursor": 3287,
   "india": {
     "ashby:3y-health": "2026-12-25",
     "ashby:abundant": "2026-12-25",
@@ -12,6 +12,7 @@
     "ashby:altimate": "2026-12-23",
     "ashby:amboss": "2026-12-25",
     "ashby:anuvaya": "2026-12-25",
+    "ashby:anyone-ai": "2026-12-25",
     "ashby:anyscale": "2026-12-23",
     "ashby:aptura": "2026-12-25",
     "ashby:architect": "2026-12-24",
@@ -318,7 +319,7 @@
     "greenhouse:edgeconnex": "2026-12-25",
     "greenhouse:efihr": "2026-12-23",
     "greenhouse:elastic": "2026-12-25",
-    "greenhouse:emergentlabsinc": "2026-12-23",
+    "greenhouse:emergentlabsinc": "2026-12-25",
     "greenhouse:enboarder": "2026-12-24",
     "greenhouse:enchargeai36": "2026-12-24",
     "greenhouse:encora10": "2026-12-23",
@@ -521,6 +522,7 @@
     "greenhouse:rtbhouse": "2026-12-25",
     "greenhouse:rubrik": "2026-12-25",
     "greenhouse:rzr": "2026-12-25",
+    "greenhouse:saigroup": "2026-12-25",
     "greenhouse:salaryfinance": "2026-12-23",
     "greenhouse:salesloft": "2026-12-23",
     "greenhouse:samainc": "2026-12-25",
@@ -840,6 +842,7 @@
     "zoho:pragmaedge": "2026-12-25",
     "zoho:satincorp": "2026-12-25",
     "zoho:skyroot": "2026-12-25",
+    "zoho:srisattvagroup": "2026-12-25",
     "zoho:staples": "2026-12-25",
     "zoho:ve3": "2026-12-25"
   }
