@@ -46,7 +46,9 @@
     "playsimple": "https://playsimple.zohorecruit.in/jobs/Careers",
     "netweb": "https://netweb.zohorecruit.in/jobs/Careers",
     "etontechnologies": "https://etontechnologies.zohorecruit.in/jobs/careers",
-    "srisattvagroup": "https://srisattvagroup.zohorecruit.in/jobs/Careers"
+    "srisattvagroup": "https://srisattvagroup.zohorecruit.in/jobs/Careers",
+    "ultraviolette": "https://ultraviolette.zohorecruit.in/jobs/Careers",
+    "xstoreindia": "https://xstoreindia.zohorecruit.in/jobs/careers"
   },
   "keka": {
     "metaplore": true,
@@ -62,7 +64,8 @@
     "zuddl": true,
     "mintifi": true,
     "versanetwork": true,
-    "21kschool": true
+    "21kschool": true,
+    "brandstory": true
   },
   "oracle": {
     "oracle": [
