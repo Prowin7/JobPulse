@@ -45,7 +45,8 @@
     "satincorp": "https://satincorp.zohorecruit.in/jobs/careers",
     "playsimple": "https://playsimple.zohorecruit.in/jobs/Careers",
     "netweb": "https://netweb.zohorecruit.in/jobs/Careers",
-    "etontechnologies": "https://etontechnologies.zohorecruit.in/jobs/careers"
+    "etontechnologies": "https://etontechnologies.zohorecruit.in/jobs/careers",
+    "srisattvagroup": "https://srisattvagroup.zohorecruit.in/jobs/Careers"
   },
   "keka": {
     "metaplore": true,
@@ -97,7 +98,8 @@
     "globalcareers-atlassian": "https://globalcareers-atlassian.icims.com/jobs/search?in_iframe=1",
     "careers-frontdoor": "https://careers-frontdoor.icims.com/jobs/search?in_iframe=1",
     "careers-powerschool": "https://careers-powerschool.icims.com/jobs/search?in_iframe=1",
-    "careers-mercuryinsurance": "https://careers-mercuryinsurance.icims.com/jobs/search?in_iframe=1"
+    "careers-mercuryinsurance": "https://careers-mercuryinsurance.icims.com/jobs/search?in_iframe=1",
+    "careers-nyu": "https://careers-nyu.icims.com/jobs/search?in_iframe=1"
   },
   "direct": {
     "amazon": "https://www.amazon.jobs/en/search.json"
