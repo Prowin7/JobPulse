@@ -48,7 +48,8 @@
     "etontechnologies": "https://etontechnologies.zohorecruit.in/jobs/careers",
     "srisattvagroup": "https://srisattvagroup.zohorecruit.in/jobs/Careers",
     "ultraviolette": "https://ultraviolette.zohorecruit.in/jobs/Careers",
-    "xstoreindia": "https://xstoreindia.zohorecruit.in/jobs/careers"
+    "xstoreindia": "https://xstoreindia.zohorecruit.in/jobs/careers",
+    "go-yubi": "https://go-yubi.zohorecruit.in/jobs/careers"
   },
   "keka": {
     "metaplore": true,
@@ -65,7 +66,9 @@
     "mintifi": true,
     "versanetwork": true,
     "21kschool": true,
-    "brandstory": true
+    "brandstory": true,
+    "astpl": true,
+    "uffizio": true
   },
   "oracle": {
     "oracle": [
@@ -102,7 +105,8 @@
     "careers-frontdoor": "https://careers-frontdoor.icims.com/jobs/search?in_iframe=1",
     "careers-powerschool": "https://careers-powerschool.icims.com/jobs/search?in_iframe=1",
     "careers-mercuryinsurance": "https://careers-mercuryinsurance.icims.com/jobs/search?in_iframe=1",
-    "careers-nyu": "https://careers-nyu.icims.com/jobs/search?in_iframe=1"
+    "careers-nyu": "https://careers-nyu.icims.com/jobs/search?in_iframe=1",
+    "careers-here": "https://careers-here.icims.com/jobs/search?in_iframe=1"
   },
   "direct": {
     "amazon": "https://www.amazon.jobs/en/search.json"
