@@ -49,7 +49,9 @@
     "srisattvagroup": "https://srisattvagroup.zohorecruit.in/jobs/Careers",
     "ultraviolette": "https://ultraviolette.zohorecruit.in/jobs/Careers",
     "xstoreindia": "https://xstoreindia.zohorecruit.in/jobs/careers",
-    "go-yubi": "https://go-yubi.zohorecruit.in/jobs/careers"
+    "go-yubi": "https://go-yubi.zohorecruit.in/jobs/careers",
+    "agivant": "https://agivant.zohorecruit.in/jobs/AgivantCareers",
+    "optisolbusiness": "https://optisolbusiness.zohorecruit.in/jobs/Careers"
   },
   "keka": {
     "metaplore": true,
@@ -68,7 +70,9 @@
     "21kschool": true,
     "brandstory": true,
     "astpl": true,
-    "uffizio": true
+    "uffizio": true,
+    "yanoljacloudsolution": true,
+    "popclub": true
   },
   "oracle": {
     "oracle": [
@@ -85,7 +89,8 @@
     "pothi": true,
     "indusnet": true,
     "qsstechnosoft": true,
-    "sequoiaat": true
+    "sequoiaat": true,
+    "ninegap": true
   },
   "yc": {
     "yc-india": true
@@ -106,7 +111,9 @@
     "careers-powerschool": "https://careers-powerschool.icims.com/jobs/search?in_iframe=1",
     "careers-mercuryinsurance": "https://careers-mercuryinsurance.icims.com/jobs/search?in_iframe=1",
     "careers-nyu": "https://careers-nyu.icims.com/jobs/search?in_iframe=1",
-    "careers-here": "https://careers-here.icims.com/jobs/search?in_iframe=1"
+    "careers-here": "https://careers-here.icims.com/jobs/search?in_iframe=1",
+    "careers-americas": "https://careers-americas.icims.com/jobs/search?in_iframe=1",
+    "us-erac": "https://us-erac.icims.com/jobs/search?in_iframe=1"
   },
   "direct": {
     "amazon": "https://www.amazon.jobs/en/search.json"
