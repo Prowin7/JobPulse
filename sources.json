@@ -51,7 +51,8 @@
     "xstoreindia": "https://xstoreindia.zohorecruit.in/jobs/careers",
     "go-yubi": "https://go-yubi.zohorecruit.in/jobs/careers",
     "agivant": "https://agivant.zohorecruit.in/jobs/AgivantCareers",
-    "optisolbusiness": "https://optisolbusiness.zohorecruit.in/jobs/Careers"
+    "optisolbusiness": "https://optisolbusiness.zohorecruit.in/jobs/Careers",
+    "nectarit": "https://nectarit.zohorecruit.in/jobs/Careers"
   },
   "keka": {
     "metaplore": true,
@@ -113,7 +114,8 @@
     "careers-nyu": "https://careers-nyu.icims.com/jobs/search?in_iframe=1",
     "careers-here": "https://careers-here.icims.com/jobs/search?in_iframe=1",
     "careers-americas": "https://careers-americas.icims.com/jobs/search?in_iframe=1",
-    "us-erac": "https://us-erac.icims.com/jobs/search?in_iframe=1"
+    "us-erac": "https://us-erac.icims.com/jobs/search?in_iframe=1",
+    "careers-apac-atlassian": "https://careers-apac-atlassian.icims.com/jobs/search?in_iframe=1"
   },
   "direct": {
     "amazon": "https://www.amazon.jobs/en/search.json"
