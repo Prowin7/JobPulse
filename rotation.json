@@ -1,5 +1,5 @@
 {
-  "cursor": 2986,
+  "cursor": 3586,
   "india": {
     "ashby:3y-health": "2026-12-27",
     "ashby:abundant": "2026-12-27",
@@ -181,7 +181,7 @@
     "ashby:uipath": "2026-12-27",
     "ashby:uptimeai": "2026-12-27",
     "ashby:versemedical": "2026-12-27",
-    "ashby:verto": "2026-12-26",
+    "ashby:verto": "2026-12-27",
     "ashby:vultr": "2026-12-26",
     "ashby:vyn": "2026-12-27",
     "ashby:wispr-flow": "2026-12-27",
@@ -628,6 +628,7 @@
     "greenhouse:yugabyte": "2026-12-27",
     "greenhouse:zenoti": "2026-12-27",
     "greenhouse:zetaglobal": "2026-12-27",
+    "greenhouse:zinier": "2026-12-27",
     "greenhouse:zinnia": "2026-12-25",
     "greenhouse:zocdoc": "2026-12-26",
     "greenhouse:zoominfo": "2026-12-24",
@@ -847,6 +848,7 @@
     "zoho:incoresemi": "2026-12-27",
     "zoho:infocusp": "2026-12-27",
     "zoho:keyvalue": "2026-12-27",
+    "zoho:nectarit": "2026-12-27",
     "zoho:netweb": "2026-12-27",
     "zoho:optisolbusiness": "2026-12-27",
     "zoho:playsimple": "2026-12-27",
