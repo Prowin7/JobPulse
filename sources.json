@@ -52,7 +52,8 @@
     "go-yubi": "https://go-yubi.zohorecruit.in/jobs/careers",
     "agivant": "https://agivant.zohorecruit.in/jobs/AgivantCareers",
     "optisolbusiness": "https://optisolbusiness.zohorecruit.in/jobs/Careers",
-    "nectarit": "https://nectarit.zohorecruit.in/jobs/Careers"
+    "nectarit": "https://nectarit.zohorecruit.in/jobs/Careers",
+    "axiamatic": "https://axiamatic.zohorecruit.in/jobs/Careers"
   },
   "keka": {
     "metaplore": true,
@@ -73,7 +74,8 @@
     "astpl": true,
     "uffizio": true,
     "yanoljacloudsolution": true,
-    "popclub": true
+    "popclub": true,
+    "ihl": true
   },
   "oracle": {
     "oracle": [
@@ -91,7 +93,9 @@
     "indusnet": true,
     "qsstechnosoft": true,
     "sequoiaat": true,
-    "ninegap": true
+    "ninegap": true,
+    "remotestar-team": true,
+    "indshine": true
   },
   "yc": {
     "yc-india": true
@@ -115,7 +119,8 @@
     "careers-here": "https://careers-here.icims.com/jobs/search?in_iframe=1",
     "careers-americas": "https://careers-americas.icims.com/jobs/search?in_iframe=1",
     "us-erac": "https://us-erac.icims.com/jobs/search?in_iframe=1",
-    "careers-apac-atlassian": "https://careers-apac-atlassian.icims.com/jobs/search?in_iframe=1"
+    "careers-apac-atlassian": "https://careers-apac-atlassian.icims.com/jobs/search?in_iframe=1",
+    "careers-iridium": "https://careers-iridium.icims.com/jobs/search?in_iframe=1"
   },
   "direct": {
     "amazon": "https://www.amazon.jobs/en/search.json"
@@ -127,6 +132,9 @@
     ],
     "cliqonnect": [
       "https://cliqonnect.darwinbox.in/ms/candidatev2/main/careers/jobDetails/a6a4e2acabf2d9"
+    ],
+    "avendus": [
+      "https://avendus.darwinbox.in/ms/candidatev2/main/careers/jobDetails/a6b0fa4531400f"
     ]
   }
 }
