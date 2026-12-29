@@ -1,5 +1,5 @@
 {
-  "cursor": 2090,
+  "cursor": 2990,
   "india": {
     "ashby:3y-health": "2026-12-29",
     "ashby:abundant": "2026-12-29",
@@ -148,6 +148,7 @@
     "ashby:radiant": "2026-12-29",
     "ashby:raspberry": "2026-12-29",
     "ashby:redis": "2026-12-29",
+    "ashby:revenuebase-inc": "2026-12-29",
     "ashby:rhythms": "2026-12-29",
     "ashby:riveron": "2026-12-29",
     "ashby:rox-data-corp": "2026-12-29",
@@ -193,6 +194,7 @@
     "freshteam:creditsaisonin-talent": "2026-12-29",
     "freshteam:ensemblehp-hr": "2026-12-29",
     "freshteam:indshine": "2026-12-29",
+    "freshteam:myglamm": "2026-12-29",
     "freshteam:myrufarm": "2026-12-29",
     "freshteam:ninegap": "2026-12-29",
     "freshteam:pothi": "2026-12-29",
@@ -622,6 +624,7 @@
     "greenhouse:wpp": "2026-12-29",
     "greenhouse:wppmedia": "2026-12-29",
     "greenhouse:wrike": "2026-12-29",
+    "greenhouse:xendit": "2026-12-29",
     "greenhouse:xometry": "2026-12-29",
     "greenhouse:xurrent": "2026-12-29",
     "greenhouse:yext": "2026-12-29",
