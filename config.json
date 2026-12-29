@@ -162,7 +162,7 @@
   "preferred_titles": [
     "\\b(?:software|backend|back.end|full.stack|fullstack|platform|cloud|python|api|sde|swe|node\\.?js|react|frontend|ios)\\b"
   ],
-  "rotation_batch": 600,
-  "recent_india_limit": 300,
+  "rotation_batch": 900,
+  "recent_india_limit": 600,
   "_role_filter": "Require a software role in generic_titles before considering entry-level wording in title_include."
 }

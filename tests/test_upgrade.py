@@ -18,6 +18,26 @@ JOB = dict(uid='wd:test:1', company='test', title='Backend Engineer', location='
 
 class Upgrade(unittest.TestCase):
     @patch.object(sources, 'request')
+    def test_workday_continuation(self, req):
+        def page(url, payload):
+            offset = payload['offset']
+            rows = [dict(title='Finance', externalPath=f'/job/India/J_{i}', locationsText='India')
+                    for i in range(offset, min(offset+20, 123))]
+            return Mock(**{'json.return_value': dict(jobPostings=rows, total=123)})
+        req.side_effect = page
+        cursor = {}
+        def scan():
+            return list(sources.workday('salesforce', poll.candidate, cursor))
+        self.assertEqual(len(scan()), 100)
+        self.assertEqual(cursor, {'salesforce': 100})
+        second = scan()
+        self.assertEqual(len(second), 43)
+        self.assertEqual(second[-1]['uid'], 'wd:salesforce:122')
+        self.assertEqual(cursor, {})
+        self.assertEqual([c.args[1]['offset'] for c in req.call_args_list],
+                         [0, 20, 40, 60, 80, 0, 100, 120])
+
+    @patch.object(sources, 'request')
     def test_amazon(self, req):
         row = dict(id='1234', title='Software Engineer', city='Pune', country_code='IND',
                    job_path='/en/jobs/1234/software-engineer', basic_qualifications='1 year of experience')

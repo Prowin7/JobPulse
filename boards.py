@@ -27,6 +27,7 @@ class Rotation:
     def __init__(self, companies, providers, size, hot_limit, directory=ROOT/'boards', state=STATE):
         self.path = state
         saved = json.loads(state.read_text()) if state.exists() else {}
+        self.workday = saved.get('workday', {})
         self.india = saved.get('india', {})
         core = {board_key(a, s): (a, s) for a in providers
                 for s in companies.get(a, []) if valid(a, s)}
@@ -56,5 +57,5 @@ class Rotation:
         self.india.update({k: today.isoformat() for k in india})
         print(f"{len(india)} boards with India listings in this scan, "
               f"{len(self.india)} observed in 30 days, {self.total} directory entries")
-        self.path.write_text(json.dumps(dict(cursor=self.next, india=self.india),
+        self.path.write_text(json.dumps(dict(cursor=self.next, india=self.india, workday=self.workday),
                                         sort_keys=True, indent=2) + '\n')

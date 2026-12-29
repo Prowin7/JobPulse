@@ -9,12 +9,21 @@ scheduled runs. Use the Poll job boards workflow's manual run for an extra check
 
 The first successful poll at or after 08:00, 14:00 and 20:00 India time sends
 a report even when no jobs are new. Missed windows collapse into the latest
-one. No reports go out before 08:00. Each report includes the current scan,
+one. Regular reports start at 08:00. Each report includes the current scan,
 the number of new alerts recorded since the previous report and up to five
 additional roles matching a configured skill. These are labeled for review
 because their experience requirement is unclear.
+At any hour the bot can send up to two separate junior suggestions per IST
+day marked "Verify experience". These require an explicit full-time label,
+a preferred technical title and a skill match. They do not count as main alerts.
 Review suggestions rotate after seven days and never suppress a later direct
 alert. The workflow stores report timing and reviewed IDs in `summary.json`.
+Each completed scan keeps seven days of metrics in that file. The first regular
+report each day includes totals for previously unreported completed days (IST).
+Posting checks count repeat observations. Duplicates include already-alerted IDs
+and repeated matching rows. Delivery counts cover new main job IDs, excluding
+review suggestions and resume files. Gaps of 60 minutes or more trigger a
+warning on recovery. The bot cannot detect its own downtime until it runs again.
 Run `python3 poll.py --dry-run --summaries` to preview without sending.
 A failed check attempts a Telegram warning. A skipped run or Telegram outage
 cannot send its own warning.
@@ -35,7 +44,8 @@ postings enter the alert pipeline. DDGS results and availability vary.
 Freshteam and iCIMS. The direct adapter accepts reviewed employer career URLs
 with JobPosting JSON-LD. Dynamic pages and closed or rate-limited boards
 may return incomplete results. One failed board does not stop the others.
-Each Workday check covers up to 80 India search results per employer and Oracle
+Workday checks the first 20 India results and up to 80 more per employer,
+continuing from the saved offset in rotation.json until the last page. Oracle checks
 up to 100. The bot does not log into social networks or read a mailbox.
 
 ## Setup
@@ -186,9 +196,9 @@ remote, global and APAC listings are excluded. Company headquarters are irreleva
 Location matching uses board metadata, city and state patterns and can miss
 unrecognized abbreviations. Experience and title filters still apply.
 
-Each run checks the boards in `companies.json`, a rotating batch of 600 entries
-from `boards/*.txt`, and up to 300 additional recently India-active boards.
-One directory pass takes about 17 successful polls at the initial size.
+Each run checks the boards in `companies.json`, a rotating batch of 900 entries
+from `boards/*.txt`, and up to 600 additional recently India-active boards.
+One directory pass takes about 12 successful polls at the initial size.
 The directory is global and includes historical candidates. A listing counts
 toward India coverage only after the live board returns an Indian location.
 Boards are deduplicated by provider and case-insensitive slug. An employer can

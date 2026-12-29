@@ -42,17 +42,22 @@ def record(ats, company, key, title, location, url, description='', kind='', pos
                 posted=posted or '', salary=salary or '')
 
 
-def workday(company, candidate):
+def workday(company, candidate, cursors=None):
     cluster, site = SITES['workday'][company]
     root = f'https://{company}.{cluster}.myworkdayjobs.com'
     api = f'{root}/wday/cxs/{company}/{site}'
-    for offset in range(0, 80, 20):
+    # Always check the first page. Rotate deeper pages within the shared
+    # request budget so a large board cannot monopolize the poll.
+    start = max(20, (cursors or {}).get(company, 20))
+    visited = set()
+    for offset in (0, start, start + 20, start + 40, start + 60):
         page = request(api+'/jobs', dict(limit=20, offset=offset, searchText='India', appliedFacets={})).json()
         rows = page['jobPostings']
         for row in rows:
             path = row['externalPath']
-            if not path.startswith('/job/'):
+            if path in visited or not path.startswith('/job/'):
                 continue
+            visited.add(path)
             item = record('workday', company, path.rsplit('_', 1)[-1], row['title'],
                           row.get('locationsText'), root+'/'+site+path)
             if candidate(item) or ('locations' in item['location'].lower() and
@@ -65,8 +70,14 @@ def workday(company, candidate):
                                                               *(info.get('additionalLocations') or [])])),
                             kind=info.get('timeType'), url=info.get('externalUrl') or item['url'])
             yield item
-        if len(rows) < 20 or offset+20 >= page.get('total', 80):
+        total = page.get('total')
+        following = offset + 20 if offset else start
+        if len(rows) < 20 or (total is not None and following >= total):
+            if cursors is not None:
+                cursors.pop(company, None)
             break
+        if cursors is not None:
+            cursors[company] = following
 
 
 def keka(company, candidate):
@@ -259,10 +270,12 @@ PROVIDERS = dict(workday=workday, keka=keka, zoho=zoho, oracle=oracle, yc=yc, fr
                  icims=lambda c, f: direct(c, f, 'icims'), direct=direct, darwinbox=darwinbox)
 
 
-def fetch(name, company, candidate):
+def fetch(name, company, candidate, workday_cursors=None):
     result = []
     try:
-        for item in PROVIDERS[name](company, candidate):
+        items = (workday(company, candidate, workday_cursors) if name == 'workday'
+                 else PROVIDERS[name](company, candidate))
+        for item in items:
             result.append(item)
     except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
         if not result:

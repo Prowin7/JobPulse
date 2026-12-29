@@ -28,6 +28,53 @@ class Digest(unittest.TestCase):
         now = poll.datetime(2026, 12, 23, hour, tzinfo=poll.IST).astimezone(poll.timezone.utc)
         return poll.send_summary(jobs, [], {}, [], now, dry)
 
+    def test_instant_junior_limit_and_retry(self):
+        jobs = [dict(JOB, uid=str(i), title="Junior Platform Engineer", kind="Full-time",
+                     url=f"https://example.org/{i}") for i in range(3)]
+        self.send.return_value = False
+        self.assertFalse(self.scan(2, jobs))
+        self.assertFalse(poll.SUMMARY_PATH.exists())
+        self.send.return_value = True
+        self.send.reset_mock()
+        self.scan(3, jobs)
+        self.scan(4, jobs)
+        self.assertEqual(self.send.call_count, 2)
+        self.assertIn("Verify experience", self.send.call_args.args[0])
+        self.scan(8, jobs)
+        self.assertNotIn(jobs[2]["url"], self.send.call_args.args[0])
+        self.assertEqual(len(json.loads(poll.SUMMARY_PATH.read_text())["reviewed"]), 2)
+        self.assertTrue(poll.wanted(dict(jobs[0], description="0 years of experience")))
+
+    def test_instant_constraints(self):
+        for override in [dict(kind="Internship"), dict(kind="Contract"), dict(location="Remote"),
+                         dict(description="Python. 2+ years of experience"), dict(title="Junior Sales"),
+                         dict(description="Python. Minimum 3 years"), dict(kind="")]:
+            item = dict(JOB, title="Junior Platform Engineer", kind="Full time")
+            item.update(override)
+            self.scan(4, [item])
+        self.send.assert_not_called()
+
+    def test_health_and_gap(self):
+        at = poll.datetime(2026, 12, 23, 2, tzinfo=poll.IST).astimezone(poll.timezone.utc)
+        def run(now):
+            return poll.send_summary([JOB]*4, [JOB]*3, {}, [], now, False, counts=(2, 1))
+        run(at)
+        self.send.assert_not_called()
+        run(at + poll.timedelta(minutes=65))
+        self.assertIn("65 min", self.send.call_args.args[0])
+        tomorrow = at + poll.timedelta(hours=30)
+        self.send.return_value = False
+        self.assertFalse(run(tomorrow))
+        self.send.return_value = True
+        run(tomorrow + poll.timedelta(minutes=15))
+        msg = self.send.call_args.args[0]
+        for part in ["2 scans", "8 posting checks", "2 filtered", "2 duplicates",
+                     "2 new jobs sent", "2 failed"]:
+            self.assertIn(part, msg)
+        run(tomorrow + poll.timedelta(hours=6))
+        self.assertNotIn("Health", self.send.call_args.args[0])
+        self.assertEqual(len(json.loads(poll.SUMMARY_PATH.read_text())["scans"]), 5)
+
     def test_empty_windows(self):
         for hour in (0, 7, 8, 9, 14, 15, 20, 23):
             self.scan(hour)

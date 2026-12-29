@@ -188,7 +188,8 @@ FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch
             "recruitee": fetch_recruitee, "smartrecruiters": fetch_smartrecruiters}
 
 
-FETCHERS.update({provider: (lambda slug, a=provider: sources.fetch(a, slug, candidate))
+FETCHERS.update({provider: (lambda slug, a=provider: sources.fetch(
+                     a, slug, candidate, PLAN.workday if PLAN else None))
                  for provider in sources.PROVIDERS})
 
 
@@ -696,10 +697,99 @@ def review_jobs(jobs, excluded):
     return sorted(options.values(), key=lambda j: -j["score"])
 
 
-def send_summary(jobs, matched, seen, dead, now, dry_run):
+def save_report(state, dry_run):
+    if not dry_run:
+        tmp = SUMMARY_PATH.with_suffix(".tmp")
+        tmp.write_text(json.dumps(state, sort_keys=True, indent=2) + "\n")
+        tmp.replace(SUMMARY_PATH)
+
+
+def record_scan(state, now, jobs, matched, new, delivered, dead):
+    """Count posting observations, including repeat scans, separately from new IDs."""
+    day = now.astimezone(IST).date().isoformat()
+    scans = state.setdefault("scans", [])
+    gap = 0
+    if scans:
+        gap = int((now - datetime.fromisoformat(scans[-1]["at"])).total_seconds() // 60)
+    row = dict(at=now.isoformat(), day=day, scanned=len(jobs), rejected=len(jobs)-len(matched),
+               duplicates=len(matched)-new, delivered=delivered, pending=new-delivered,
+               unreachable=len(dead), gap_minutes=gap)
+    print("Scan metrics", json.dumps(row))
+    cutoff = (now - timedelta(days=7)).isoformat()
+    state["scans"] = [s for s in scans if s["at"] >= cutoff] + [row]
+    if gap >= 60:
+        state["gap_warning"] = f"Scan gap: {gap} min between recorded scans. Scanning resumed."
+
+
+def daily_health(state, now):
+    today = now.astimezone(IST).date().isoformat()
+    rows = [s for s in state.get("scans", []) if s["day"] < today
+            and s["day"] > state.get("reported_day", "")]
+    if not rows:
+        return None, ""
+    def total(key):
+        return sum(s[key] for s in rows)
+    end = rows[-1]["day"]
+    period = rows[0]["day"] if rows[0]["day"] == end else f"{rows[0]['day']} to {end}"
+    return end, (f"Health · {period} IST · {len(rows)} scans\n"
+                 f"{total('scanned'):,} posting checks (includes rescans) · "
+                 f"{total('rejected'):,} filtered out of main alerts · "
+                 f"{total('duplicates'):,} duplicates\n"
+                 f"{total('delivered')} new jobs sent · {total('pending')} failed job deliveries "
+                 f"· {sum(s['gap_minutes'] >= 60 for s in rows)} gaps ≥60 min")
+
+
+def junior_review(job):
+    title = job["title"]
+    return (any(p.search(title) for p in INC) or
+            bool(re.search(r"\b(?:junior|jr|associate|graduate)\b", title, re.I)))
+
+
+def instant_reviews(options, state, reviewed, now, dry_run):
+    day = now.astimezone(IST).date().isoformat()
+    quota = state.get("instant", {})
+    used = quota.get("count", 0) if quota.get("day") == day else 0
+    for item in options:
+        if used >= 2:
+            break
+        if not junior_review(item):
+            continue
+        if not re.search(r"\bfull[ _-]?time\b", item.get("kind") or item.get("description") or "", re.I):
+            continue
+        if re.search(r"\b(?:[2-9]|\d{2})\s*\+?\s*(?:years?|yrs?)\b", item.get("description", ""), re.I):
+            continue
+        body = (f"Verify experience · junior role, years unspecified\n"
+                f"{item['company'][:55]} · {item['title'][:90]} · {item['location'][:70]}\n"
+                f"{', '.join(item['hits'][:4])}\n{item['url']}")
+        if len(body.encode("utf-16-le")) > 7900:
+            continue
+        if not send_telegram(body, dry_run):
+            return False
+        reviewed[item["uid"]] = now.isoformat()
+        used += 1
+        state["instant"] = dict(day=day, count=used)
+        save_report(state, dry_run)
+    return True
+
+
+def send_summary(jobs, matched, seen, dead, now, dry_run, *, counts=None):
     slot = summary_slot(now)
     state = json.loads(SUMMARY_PATH.read_text()) if SUMMARY_PATH.exists() else {}
+    if counts is not None:
+        record_scan(state, now, jobs, matched, *counts, dead)
+        save_report(state, dry_run)
+    cutoff = (now - timedelta(days=7)).isoformat()
+    reviewed = {k: v for k, v in state.get("reviewed", {}).items() if v > cutoff}
+    state["reviewed"] = reviewed
+    options = review_jobs(jobs, seen.keys() | reviewed.keys())
+    if not instant_reviews(options, state, reviewed, now, dry_run):
+        return False
     if not slot or slot == state.get("slot"):
+        if state.get("gap_warning"):
+            if not send_telegram(state["gap_warning"], dry_run):
+                return False
+            state.pop("gap_warning")
+            save_report(state, dry_run)
         return True
     last = state.get("sent_at", now.astimezone(IST).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc).isoformat())
     count = sum(last < stamp <= now.isoformat() for stamp in seen.values())
@@ -714,12 +804,15 @@ def send_summary(jobs, matched, seen, dead, now, dry_run):
         local_count = sum(bool(j["location"]) for j in jobs)
         header += (f"\nIndia: {local_count:,} postings on {len(india_boards(jobs))} boards"
                    f" · {PLAN.total:,} boards in global directory")
-    # The review list is independent so an upgraded match can still trigger an alert.
-    cutoff = (now - timedelta(days=7)).isoformat()
-    reviewed = {k: v for k, v in state.get("reviewed", {}).items() if v > cutoff}
-    options = review_jobs(jobs, seen.keys() | reviewed.keys())
+    day, health = daily_health(state, now)
+    if health:
+        header += "\n" + health
+    if state.get("gap_warning"):
+        header += "\n" + state["gap_warning"]
     lines = [header]
     for job in options:
+        if junior_review(job):
+            continue
         if len(lines) > CONFIG["summary_review_limit"]:
             break
         label = "verify experience"
@@ -737,8 +830,11 @@ def send_summary(jobs, matched, seen, dead, now, dry_run):
         return False
     if not dry_run:
         print(f"summary sent for {slot}, {len(reviewed)} recent review IDs")
-        state = dict(slot=slot, sent_at=now.isoformat(), reviewed=reviewed)
-        SUMMARY_PATH.write_text(json.dumps(state, sort_keys=True, indent=2) + "\n")
+        state.update(slot=slot, sent_at=now.isoformat())
+        state.pop("gap_warning", None)
+        if day:
+            state["reported_day"] = day
+        save_report(state, dry_run)
     return True
 
 
@@ -825,9 +921,11 @@ def main():
     if not args.dry_run:
         SEEN_PATH.write_text(json.dumps(seen, indent=0, sort_keys=True))
 
-    failed = any(job["uid"] not in seen for job in new)
+    delivered = sum(job["uid"] in seen for job in new)
+    failed = delivered < len(new)
     if args.summaries and not first_run:
-        if not send_summary(jobs, matched, seen, dead, datetime.now(timezone.utc), args.dry_run):
+        if not send_summary(jobs, matched, seen, dead, datetime.now(timezone.utc), args.dry_run,
+                            counts=(len(new), delivered)):
             failed = True
     print(f"{sum(j['uid'] in seen for j in new)} new jobs recorded")
     if failed:
