@@ -1,5 +1,5 @@
 {
-  "cursor": 9290,
+  "cursor": 294,
   "india": {
     "ashby:3y-health": "2026-12-30",
     "ashby:abundant": "2026-12-30",
@@ -462,6 +462,7 @@
     "greenhouse:mongodb": "2026-12-30",
     "greenhouse:monks": "2026-12-30",
     "greenhouse:mthreerecruitingportal": "2026-12-30",
+    "greenhouse:myriad360": "2026-12-30",
     "greenhouse:nasdaq": "2026-12-30",
     "greenhouse:nebius": "2026-12-30",
     "greenhouse:neo4j": "2026-12-30",

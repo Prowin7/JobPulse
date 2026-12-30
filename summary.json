@@ -170,6 +170,17 @@
       "rejected": 95607,
       "scanned": 95659,
       "unreachable": 196
+    },
+    {
+      "at": "2026-12-30T23:32:44.655161+00:00",
+      "day": "2026-12-31",
+      "delivered": 0,
+      "duplicates": 54,
+      "gap_minutes": 229,
+      "pending": 0,
+      "rejected": 94966,
+      "scanned": 95020,
+      "unreachable": 201
     }
   ],
   "sent_at": "2026-12-30T18:03:23.497304+00:00",
