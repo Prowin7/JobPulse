@@ -1,0 +1,666 @@
+{
+  "_comment": "FACT BANK for the resume builder. The tailor only selects and orders these facts, it never invents claims. This file is public: describe employer work as topics and skills. No internal product names, figures, model settings, vendors or clients.",
+  "identity": {
+    "name": "Praveen Nukilla",
+    "phone": "+91 73963 35654",
+    "email": "nukillapraveen@gmail.com",
+    "linkedin": "https://www.linkedin.com/in/praveen-nukilla-753a2a334/",
+    "github": "https://github.com/Prowin7",
+    "site": "https://praveennukilla.dev/",
+    "github_label": "github.com/Prowin7",
+    "site_label": "praveennukilla.dev"
+  },
+  "titles": [
+    {
+      "text": "Software Engineer",
+      "tags": [
+        "software engineer",
+        "sde",
+        "backend",
+        "fullstack",
+        "generalist"
+      ],
+      "weight": 1.0
+    },
+    {
+      "text": "iOS Engineer",
+      "tags": [
+        "ios",
+        "swift",
+        "swiftui",
+        "mobile",
+        "apple"
+      ],
+      "weight": 1.2
+    },
+    {
+      "text": "Backend Engineer",
+      "tags": [
+        "backend",
+        "node",
+        "api",
+        "microservices",
+        "cloud",
+        "gcp",
+        "aws"
+      ],
+      "weight": 1.1
+    },
+    {
+      "text": "Full-Stack Engineer",
+      "tags": [
+        "fullstack",
+        "frontend",
+        "react",
+        "web"
+      ],
+      "weight": 1.1
+    },
+    {
+      "text": "Machine Learning Engineer",
+      "tags": [
+        "ml",
+        "machine learning",
+        "pytorch",
+        "speech",
+        "audio",
+        "deep learning",
+        "nlp"
+      ],
+      "weight": 1.2
+    },
+    {
+      "text": "Data / Analytics Engineer",
+      "tags": [
+        "data",
+        "analytics",
+        "sql",
+        "pandas",
+        "dashboard",
+        "reporting"
+      ],
+      "weight": 1.1
+    }
+  ],
+  "subtitle_pool": [
+    {
+      "text": "iOS / SwiftUI",
+      "tags": [
+        "ios",
+        "swift",
+        "swiftui",
+        "mobile",
+        "apple",
+        "xcode"
+      ]
+    },
+    {
+      "text": "Backend / GCP",
+      "tags": [
+        "backend",
+        "node",
+        "api",
+        "gcp",
+        "cloud",
+        "microservices",
+        "docker",
+        "aws"
+      ]
+    },
+    {
+      "text": "Full-Stack Web",
+      "tags": [
+        "fullstack",
+        "react",
+        "javascript",
+        "typescript",
+        "frontend",
+        "web"
+      ]
+    },
+    {
+      "text": "Audio \\& ML",
+      "tags": [
+        "ml",
+        "machine learning",
+        "pytorch",
+        "speech",
+        "audio",
+        "deep learning"
+      ]
+    },
+    {
+      "text": "Data \\& Analytics",
+      "tags": [
+        "data",
+        "sql",
+        "analytics",
+        "pandas",
+        "dashboard"
+      ]
+    },
+    {
+      "text": "Payments \\& Subscriptions",
+      "tags": [
+        "payments",
+        "stripe",
+        "billing",
+        "subscription",
+        "fintech"
+      ]
+    }
+  ],
+  "summary_clauses": [
+    {
+      "text": "native iOS development in SwiftUI",
+      "tags": [
+        "ios",
+        "swift",
+        "swiftui",
+        "mobile",
+        "apple"
+      ],
+      "weight": 1.2
+    },
+    {
+      "text": "backend services in Node.js and Python on Google Cloud",
+      "tags": [
+        "backend",
+        "node",
+        "gcp",
+        "cloud",
+        "api",
+        "microservices"
+      ],
+      "weight": 1.2
+    },
+    {
+      "text": "audio and machine learning pipelines in Python",
+      "tags": [
+        "ml",
+        "machine learning",
+        "pytorch",
+        "speech",
+        "audio",
+        "deep learning"
+      ],
+      "weight": 1.1
+    },
+    {
+      "text": "offline-capable web apps",
+      "tags": [
+        "frontend",
+        "web",
+        "javascript",
+        "pwa",
+        "fullstack"
+      ],
+      "weight": 1.0
+    },
+    {
+      "text": "subscriptions, webhooks and idempotent payment handling",
+      "tags": [
+        "payments",
+        "stripe",
+        "billing",
+        "subscription",
+        "fintech"
+      ],
+      "weight": 1.0
+    },
+    {
+      "text": "product analytics with SQL and pandas",
+      "tags": [
+        "data",
+        "analytics",
+        "sql",
+        "product"
+      ],
+      "weight": 0.9
+    }
+  ],
+  "summary_tail": "Interested in the problems that show up in production: retries, race conditions, timeouts and partial failures.",
+  "experience": [
+    {
+      "company": "Top Speech Health",
+      "dates": "Feb 2026 -- Aug 2026",
+      "role_variants": [
+        {
+          "text": "Software Engineer Intern --- iOS, Backend \\& ML",
+          "tags": [
+            "generalist",
+            "software engineer"
+          ],
+          "weight": 1.0
+        },
+        {
+          "text": "Software Engineer Intern --- iOS (Swift / SwiftUI)",
+          "tags": [
+            "ios",
+            "swift",
+            "swiftui",
+            "mobile"
+          ],
+          "weight": 1.3
+        },
+        {
+          "text": "Software Engineer Intern --- Backend \\& Cloud (Node.js / GCP)",
+          "tags": [
+            "backend",
+            "node",
+            "gcp",
+            "cloud",
+            "api"
+          ],
+          "weight": 1.3
+        },
+        {
+          "text": "Software Engineer Intern --- Machine Learning \\& Data",
+          "tags": [
+            "ml",
+            "machine learning",
+            "data",
+            "pytorch",
+            "speech"
+          ],
+          "weight": 1.3
+        }
+      ],
+      "location": "Hyderabad, India (Remote)",
+      "bullets": [
+        {
+          "id": "exp_ios_ship",
+          "text": "Developed native iOS features in \\textbf{SwiftUI}, including audio recording with \\texttt{AVFoundation}, offline persistence and deep links.",
+          "skills": [
+            "swift",
+            "swiftui",
+            "ios",
+            "mobile",
+            "avfoundation",
+            "app store",
+            "xcode"
+          ],
+          "base": 3.0
+        },
+        {
+          "id": "exp_subs",
+          "text": "Worked on in-app \\textbf{subscriptions}, entitlement checks and restore-purchase flows, along with sign-in and authentication.",
+          "skills": [
+            "storekit",
+            "revenuecat",
+            "payments",
+            "subscription",
+            "billing",
+            "ios",
+            "firebase",
+            "oauth",
+            "authentication"
+          ],
+          "base": 2.2
+        },
+        {
+          "id": "exp_backend",
+          "text": "Built and deployed \\textbf{Node.js and Python} services on \\textbf{Google Cloud}, with retries, idempotent writes and structured logging.",
+          "skills": [
+            "node",
+            "javascript",
+            "python",
+            "gcp",
+            "cloud",
+            "backend",
+            "api",
+            "rest",
+            "microservices",
+            "firestore",
+            "docker",
+            "serverless"
+          ],
+          "base": 3.0
+        },
+        {
+          "id": "exp_tests",
+          "text": "Wrote automated tests for persistence, state changes and service integration to catch regressions before release.",
+          "skills": [
+            "testing",
+            "unit testing",
+            "swift",
+            "ios",
+            "quality",
+            "tdd",
+            "ci"
+          ],
+          "base": 2.0
+        },
+        {
+          "id": "exp_analytics",
+          "text": "Added product analytics and used \\textbf{SQL and pandas} to answer product questions.",
+          "skills": [
+            "analytics",
+            "sql",
+            "pandas",
+            "data",
+            "product",
+            "posthog",
+            "amplitude",
+            "python"
+          ],
+          "base": 1.8
+        },
+        {
+          "id": "exp_llm",
+          "text": "Integrated \\textbf{LLM APIs} into backend services with structured JSON output, explicit timeouts and retry with backoff.",
+          "skills": [
+            "llm",
+            "genai",
+            "ai",
+            "gemini",
+            "prompt engineering",
+            "api",
+            "node",
+            "backend",
+            "machine learning"
+          ],
+          "base": 2.4
+        },
+        {
+          "id": "exp_ml",
+          "text": "Trained and evaluated audio models in \\textbf{PyTorch}, keeping training and test data separate so accuracy was not inflated.",
+          "skills": [
+            "ml",
+            "machine learning",
+            "pytorch",
+            "transformers",
+            "deep learning",
+            "audio",
+            "huggingface",
+            "python"
+          ],
+          "base": 2.6
+        },
+        {
+          "id": "exp_payments_web",
+          "text": "Built \\textbf{webhook} handling with signature verification and idempotent writes, so a retried event is applied only once.",
+          "skills": [
+            "payments",
+            "stripe",
+            "webhooks",
+            "backend",
+            "node",
+            "firestore",
+            "billing",
+            "fintech",
+            "api"
+          ],
+          "base": 2.0
+        },
+        {
+          "id": "exp_web_platform",
+          "text": "Built and maintained websites with a staging-first deploy process, cache-busted assets and crawlable HTML.",
+          "skills": [
+            "web",
+            "frontend",
+            "javascript",
+            "html",
+            "css",
+            "seo",
+            "build",
+            "ci",
+            "vercel",
+            "fullstack"
+          ],
+          "base": 1.6
+        },
+        {
+          "id": "exp_agile",
+          "text": "Worked in an \\textbf{Agile} team with code review, and wrote design notes and runbooks for backward-compatible deploys.",
+          "skills": [
+            "agile",
+            "scrum",
+            "jira",
+            "collaboration",
+            "code review",
+            "documentation",
+            "communication"
+          ],
+          "base": 1.2
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj_jobpulse",
+      "name": "JobPulse --- Job Alert Pipeline",
+      "status": "Live",
+      "stack_variants": [
+        {
+          "text": "Python, GitHub Actions, Telegram API, SQLite",
+          "tags": [
+            "backend",
+            "python",
+            "ci"
+          ]
+        },
+        {
+          "text": "Python, Cloudflare Workers, MiniLM embeddings",
+          "tags": [
+            "cloud",
+            "serverless",
+            "ml"
+          ]
+        }
+      ],
+      "year": "2026",
+      "skills": [
+        "python",
+        "backend",
+        "api",
+        "ci",
+        "serverless",
+        "reliability",
+        "concurrency",
+        "testing"
+      ],
+      "base": 3.0,
+      "bullets": [
+        {
+          "id": "p_jp_scan",
+          "text": "Built a pipeline that scans about \\textbf{2,000 public job boards} per run across 14 source types, using parallel workers with isolated failures and timeouts.",
+          "skills": [
+            "python",
+            "backend",
+            "api",
+            "concurrency",
+            "performance",
+            "data",
+            "pipeline"
+          ],
+          "base": 1.8
+        },
+        {
+          "id": "p_jp_retry",
+          "text": "Designed \\textbf{retry-safe delivery}: a job is recorded only after the message is accepted, so failed alerts stay pending for the next run.",
+          "skills": [
+            "reliability",
+            "backend",
+            "architecture",
+            "api"
+          ],
+          "base": 1.7
+        },
+        {
+          "id": "p_jp_rank",
+          "text": "Ranked matches with a \\textbf{local embedding model}, falling back to skill matching when the model is unavailable.",
+          "skills": [
+            "ml",
+            "machine learning",
+            "nlp",
+            "ai",
+            "python"
+          ],
+          "base": 1.4
+        },
+        {
+          "id": "p_jp_worker",
+          "text": "Added an optional \\textbf{Cloudflare Worker} with a D1 database for instant chat actions, and offline tests that run before every scan.",
+          "skills": [
+            "serverless",
+            "cloud",
+            "javascript",
+            "webhooks",
+            "testing",
+            "ci"
+          ],
+          "base": 1.4
+        }
+      ]
+    },
+    {
+      "id": "proj_site",
+      "name": "praveennukilla.dev --- Portfolio, Blog \\& Code Lab",
+      "status": "Live",
+      "stack_variants": [
+        {
+          "text": "React, Vite, JavaScript, GitHub Actions",
+          "tags": [
+            "web",
+            "frontend",
+            "react"
+          ]
+        }
+      ],
+      "year": "2026",
+      "skills": [
+        "react",
+        "javascript",
+        "web",
+        "frontend",
+        "seo",
+        "ci",
+        "fullstack"
+      ],
+      "base": 2.4,
+      "bullets": [
+        {
+          "id": "p_site_lab",
+          "text": "Built a \\textbf{React} site with an engineering blog and an in-browser code lab of 100 debugging exercises.",
+          "skills": [
+            "react",
+            "javascript",
+            "frontend",
+            "web"
+          ],
+          "base": 1.6
+        },
+        {
+          "id": "p_site_ci",
+          "text": "Added route-level metadata, a generated sitemap and \\textbf{render tests} that run in CI before each deploy.",
+          "skills": [
+            "seo",
+            "testing",
+            "ci",
+            "web"
+          ],
+          "base": 1.5
+        }
+      ]
+    }
+  ],
+  "skill_lines": [
+    {
+      "label": "Languages",
+      "items": [
+        "Swift",
+        "Python",
+        "JavaScript",
+        "TypeScript",
+        "SQL",
+        "C++"
+      ]
+    },
+    {
+      "label": "iOS",
+      "items": [
+        "SwiftUI",
+        "UIKit",
+        "AVFoundation",
+        "Combine",
+        "StoreKit 2",
+        "RevenueCat",
+        "Swift Testing",
+        "XCTest",
+        "Xcode",
+        "App Store release",
+        "Core Data / UserDefaults persistence",
+        "push \\& deep links"
+      ]
+    },
+    {
+      "label": "Backend \\& Cloud",
+      "items": [
+        "Node.js",
+        "REST APIs",
+        "GCP (Cloud Run, Cloud Functions, Firestore, Cloud Storage, Cloud Logging)",
+        "Firebase Auth",
+        "Stripe webhooks",
+        "Docker",
+        "Git/GitHub Actions CI/CD",
+        "AWS"
+      ]
+    },
+    {
+      "label": "ML \\& Data",
+      "items": [
+        "PyTorch",
+        "HuggingFace Transformers",
+        "TensorFlow/Keras",
+        "TFLite",
+        "scikit-learn",
+        "librosa",
+        "pandas",
+        "NumPy",
+        "PCA/LDA"
+      ]
+    },
+    {
+      "label": "Web \\& Analytics",
+      "items": [
+        "React",
+        "Vite",
+        "HTML5/CSS3",
+        "PWA \\& service workers",
+        "Web Audio API",
+        "PostHog",
+        "Amplitude",
+        "GA4",
+        "funnel \\& cohort analysis"
+      ]
+    },
+    {
+      "label": "CS Fundamentals",
+      "items": [
+        "Data Structures \\& Algorithms",
+        "OOP",
+        "Operating Systems",
+        "DBMS",
+        "Computer Networks",
+        "System Design basics"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "school": "Indian Institute of Information Technology, Allahabad",
+      "dates": "2022 -- 2026",
+      "degree": "B.Tech., Electronics and Communication Engineering",
+      "detail": "CGPA --- 7.55"
+    },
+    {
+      "school": "Jawahar Navodaya Vidyalaya, Pedavegi",
+      "dates": "2019 -- 2021",
+      "degree": "Central Board of Secondary Education",
+      "detail": "CGPA --- 9.16"
+    }
+  ],
+  "profiles_line": "Solved \\textbf{400+ DSA problems} in C++ on \\href{https://leetcode.com/u/Praveen763/}{\\textbf{LeetCode}} (arrays, graphs, DP); mentors juniors on DSA and web development. Projects at \\href{https://github.com/Prowin7}{\\textbf{github.com/Prowin7}} and \\href{https://praveennukilla.dev/}{\\textbf{praveennukilla.dev}}."
+}
