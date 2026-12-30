@@ -121,7 +121,8 @@
     "careers-americas": "https://careers-americas.icims.com/jobs/search?in_iframe=1",
     "us-erac": "https://us-erac.icims.com/jobs/search?in_iframe=1",
     "careers-apac-atlassian": "https://careers-apac-atlassian.icims.com/jobs/search?in_iframe=1",
-    "careers-iridium": "https://careers-iridium.icims.com/jobs/search?in_iframe=1"
+    "careers-iridium": "https://careers-iridium.icims.com/jobs/search?in_iframe=1",
+    "globalcareers-cotiviti": "https://globalcareers-cotiviti.icims.com/jobs/search?in_iframe=1"
   },
   "direct": {
     "amazon": "https://www.amazon.jobs/en/search.json"
