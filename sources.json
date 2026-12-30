@@ -53,7 +53,8 @@
     "agivant": "https://agivant.zohorecruit.in/jobs/AgivantCareers",
     "optisolbusiness": "https://optisolbusiness.zohorecruit.in/jobs/Careers",
     "nectarit": "https://nectarit.zohorecruit.in/jobs/Careers",
-    "axiamatic": "https://axiamatic.zohorecruit.in/jobs/Careers"
+    "axiamatic": "https://axiamatic.zohorecruit.in/jobs/Careers",
+    "ondc": "https://ondc.zohorecruit.in/jobs/Careers"
   },
   "keka": {
     "metaplore": true,
@@ -122,7 +123,8 @@
     "us-erac": "https://us-erac.icims.com/jobs/search?in_iframe=1",
     "careers-apac-atlassian": "https://careers-apac-atlassian.icims.com/jobs/search?in_iframe=1",
     "careers-iridium": "https://careers-iridium.icims.com/jobs/search?in_iframe=1",
-    "globalcareers-cotiviti": "https://globalcareers-cotiviti.icims.com/jobs/search?in_iframe=1"
+    "globalcareers-cotiviti": "https://globalcareers-cotiviti.icims.com/jobs/search?in_iframe=1",
+    "careers-sas": "https://careers-sas.icims.com/jobs/search?in_iframe=1"
   },
   "direct": {
     "amazon": "https://www.amazon.jobs/en/search.json"
