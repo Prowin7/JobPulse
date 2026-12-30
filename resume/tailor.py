@@ -39,7 +39,6 @@ UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " \
 MAX_EXP_BULLETS = 5
 MAX_PROJECTS = 3
 MAX_PROJ_BULLETS = 2
-MAX_DEPTH_ROWS = 3
 MAX_MIRROR_ADDITIONS = 8
 
 
@@ -296,23 +295,6 @@ def build_skills(profile, jd, tax):
 # 5. rendering
 # --------------------------------------------------------------------------
 
-def graphs(profile, jd):
-    g = profile["graphs"]
-    total = sum(x["value"] for x in g["stack"])
-    width = 7.41
-    stack = "".join("\\sbar{%s}{%.2fin}" % (x["color"], width * x["value"] / total) for x in g["stack"])
-    key = "\\hspace{0.7em}".join("\\key{%s}{%s}" % (x["color"], x["label"]) for x in g["stack"])
-
-    cmax = max(x["value"] for x in g["commits"])
-    commits = "\n".join("\\gbar{%s}{%.2fin}{%s}" % (x["label"], 1.75 * x["value"] / cmax, x["note"])
-                        for x in g["commits"])
-
-    rows = sorted(g["depth"], key=lambda r: -(sum(jd.get(t, 0) for t in r["tags"]) + r["value"] * 3))
-    rows = rows[:MAX_DEPTH_ROWS]
-    depth = "\n".join("\\gbar{%s}{%.2fin}{%s}" % (r["label"], 1.6 * r["value"], r["note"]) for r in rows)
-    return stack, key, commits, depth
-
-
 def render_tex(profile, jd, tax, exp_bullets, projects, linespread):
     tpl = (ROOT / "template.tex").read_text()
     ident = profile["identity"]
@@ -336,8 +318,6 @@ def render_tex(profile, jd, tax, exp_bullets, projects, linespread):
     edu = "\n".join("\\resumeSubheading\n  {%s}{%s}\n  {%s}{%s}" % (
         ed["school"], ed["dates"], ed["degree"], ed["detail"]) for ed in profile["education"])
 
-    stack, key, commits, depth = graphs(profile, jd)
-
     repl = {
         "LINESPREAD": "%.2f" % linespread,
         "NAME": ident["name"],
@@ -351,10 +331,6 @@ def render_tex(profile, jd, tax, exp_bullets, projects, linespread):
         "SUMMARY": build_summary(profile, jd),
         "EXPERIENCE": exp,
         "PROJECTS": "\n".join(proj_blocks),
-        "STACKBAR": stack,
-        "STACKKEY": key,
-        "COMMITBARS": commits,
-        "DEPTHBARS": depth,
         "SKILLS": build_skills(profile, jd, tax),
         "EDUCATION": edu,
         "PROFILES": profile["profiles_line"],

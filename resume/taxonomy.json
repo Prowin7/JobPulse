@@ -57,7 +57,7 @@
     "deep learning":  { "aliases": ["deep learning", "neural network", "neural networks", "cnn", "transformer", "transformers"], "have": true, "mirror": "deep learning (CNNs, transformers)" },
     "pytorch":        { "aliases": ["pytorch", "torch"], "have": true, "mirror": "PyTorch" },
     "tensorflow":     { "aliases": ["tensorflow", "keras", "tflite", "tensorflow lite"], "have": true, "mirror": "TensorFlow/Keras, TFLite" },
-    "huggingface":    { "aliases": ["hugging face", "huggingface", "transformers library", "wav2vec", "wav2vec2", "wavlm", "whisper"], "have": true, "mirror": "HuggingFace Transformers (wav2vec2, WavLM)" },
+    "huggingface":    { "aliases": ["hugging face", "huggingface", "transformers library", "wav2vec", "wav2vec2", "wavlm", "whisper"], "have": true, "mirror": "HuggingFace Transformers" },
     "lora":           { "aliases": ["lora", "peft", "fine tuning", "fine-tuning", "finetuning", "parameter efficient"], "have": true, "mirror": "LoRA / parameter-efficient fine-tuning" },
     "speech":         { "aliases": ["speech", "asr", "speech recognition", "voice", "audio ml", "signal processing", "acoustic"], "have": true, "mirror": "speech \\& audio ML" },
     "scikit-learn":   { "aliases": ["scikit", "scikit-learn", "sklearn", "svm", "random forest", "classical ml"], "have": true, "mirror": "scikit-learn" },

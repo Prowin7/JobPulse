@@ -1,236 +1,130 @@
-# Telegram job alert bot
+# JobPulse
 
-The bot sends compact Telegram alerts with an application link and a tailored PDF.
-It requests checks at minutes 07, 22, 37 and 52, after discovery completes, and when
-the polling code, config or workflow changes on master. GitHub may delay or skip
-scheduled runs. Use the Poll job boards workflow's manual run for an extra check.
+[![Poll job boards](https://github.com/Prowin7/JobPulse/actions/workflows/poll.yml/badge.svg)](https://github.com/Prowin7/JobPulse/actions/workflows/poll.yml)
 
-### Telegram scan reports
+JobPulse scans public company job boards for entry-level software roles in India and
+sends each new one to Telegram, with an apply link and a résumé PDF tailored to
+that posting. It runs on GitHub Actions, with no server to maintain.
 
-The first successful poll at or after 08:00, 14:00 and 20:00 India time sends
-a report even when no jobs are new. Missed windows collapse into the latest
-one. Regular reports start at 08:00. Each report includes the current scan,
-the number of new alerts recorded since the previous report and up to five
-additional roles matching a configured skill. These are labeled for review
-because their experience requirement is unclear.
-At any hour the bot can send up to two separate junior suggestions per IST
-day marked "Verify experience". These require an explicit full-time label,
-a preferred technical title and a skill match. They do not count as main alerts.
-Review suggestions rotate after seven days and never suppress a later direct
-alert. The workflow stores report timing and reviewed IDs in `summary.json`.
-Each completed scan keeps seven days of metrics in that file. The first regular
-report each day includes totals for previously unreported completed days (IST).
-Posting checks count repeat observations. Duplicates include already-alerted IDs
-and repeated matching rows. Delivery counts cover new main job IDs, excluding
-review suggestions and resume files. Gaps of 60 minutes or more trigger a
-warning on recovery. The bot cannot detect its own downtime until it runs again.
-Run `python3 poll.py --dry-run --summaries` to preview without sending.
-A failed check attempts a Telegram warning. A skipped run or Telegram outage
-cannot send its own warning.
+**Python · GitHub Actions · Telegram Bot API · Cloudflare Workers + D1 · SQLite · MiniLM embeddings**
+
+One production scan, 30 December 2026:
+
+| Boards checked | Postings fetched | Matched the filters | New, so alerted |
+|---:|---:|---:|---:|
+| 2,005 | 83,715 | 47 | 1 |
+
+The run took about 3 minutes from checkout to alert. The board directory holds about
+10,480 entries, which JobPulse works through in batches.
 
 ## How it works
 
-Two layers, because they solve different problems:
+```mermaid
+flowchart LR
+    S[Search results and<br/>funding news] --> D[discover.py<br/>every 6 hours]
+    D --> C[(Board lists)]
+    C --> P[poll.py]
+    J[Public job boards<br/>14 source types] --> P
+    P --> F[Filter:<br/>role, location, experience]
+    F --> U{Already sent?}
+    L[(seen.json)] --> U
+    U -- no --> R[Rank]
+    R --> T[Telegram alert<br/>+ tailored PDF]
+    T -- delivered --> L
+    T <--> W[Cloudflare Worker + D1<br/>optional instant buttons]
+```
 
-| Layer | Runs | Job |
-|---|---|---|
-| `discover.py` | every 6h | Search-engine dorks against `greenhouse.io`, `lever.co`, `ashbyhq.com`. Pulls the company slug out of every result URL, checks the board's public API actually responds, and appends it to `companies.json`. |
-| `poll.py` | every 15 min | Hits each tracked board's public JSON API, filters titles, compares against `seen.json`, Telegrams anything new. |
+- **Discovery finds companies.** Search engines can take days to index a job page, so
+  search results are only used to find new boards.
+- **Polling finds jobs.** It reads the boards directly, so an alert never waits for a
+  search engine.
 
-Discovery looks for new company boards and uses Entrackr, Inc42 and
-YourStory funding headlines to find additional employers. Only actual public
-postings enter the alert pipeline. DDGS results and availability vary.
-`sources.json` includes Workday, Keka, Zoho Recruit, Oracle, YC, Darwinbox,
-Freshteam and iCIMS. The direct adapter accepts reviewed employer career URLs
-with JobPosting JSON-LD. Dynamic pages and closed or rate-limited boards
-may return incomplete results. One failed board does not stop the others.
-Workday checks the first 20 India results and up to 80 more per employer,
-continuing from the saved offset in rotation.json until the last page. Oracle checks
-up to 100. The bot does not log into social networks or read a mailbox.
+## Engineering decisions
 
-## Setup
+**Failed alerts are retried.** A job is marked as seen only after Telegram accepts the message.
+If delivery fails, the job stays pending and the next run retries it. The trade-off is
+at-least-once delivery: a crash mid-run can repeat an alert.
 
-### 1. Create a Telegram bot and get your chat ID (~3 min)
+**One bad board can't stop a scan.** Boards are fetched by 12 parallel workers with
+request timeouts, and each failure is recorded on its own. If every source fails, the
+run stops without touching saved state.
 
-1. In Telegram, message **@BotFather** → `/newbot` → follow the prompts. You'll
-   get a token that looks like `123456789:AAExxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`.
-2. Message your new bot anything (e.g. "hi") so it has a chat to reply into —
-   bots can't message you first.
-3. Get your chat ID: open
-   `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser (swap in your
-   token) and read `"chat":{"id":...}` from the JSON. That number is your
-   `TELEGRAM_CHAT_ID`.
+**Large directory, bounded work.** Each run checks a core list, the next 900 boards in
+the directory, and up to 600 that recently had jobs in India. The position is saved only
+after a successful run, so a failed run repeats its batch instead of skipping it.
 
-No approval wait, no capacity limit — the message lands as soon as you hit send.
+**Filter first, rank second.** A posting must have a software title, an Indian location
+and at most one year of required experience. Only then is it scored on skills, a local
+MiniLM similarity model and past feedback. A high score can't rescue a bad match. If the
+model is unavailable, ranking falls back to skills.
 
-### 2. Put this folder in a GitHub repo
+**Résumés select, never invent.** The résumé builder picks and orders facts from a
+fixed profile to suit the job description, fits them to one page, and lists missing
+skills as gaps.
+
+**Private data stays private.** Application history is encrypted before it reaches the
+Actions cache. The Worker checks Telegram's secret header, accepts one private chat only,
+and keeps its credentials in secret bindings.
+
+## Sources
+
+Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Workday, Oracle, Keka, Zoho
+Recruit, Darwinbox, Freshteam, iCIMS, Y Combinator, and direct career pages that publish
+`JobPosting` structured data. Every source is converted to the same job format, so
+filtering, ranking and delivery don't care where a job came from.
+
+## Run it locally
+
+Needs Python 3.12. A dry run reads live job boards but sends nothing.
 
 ```bash
-cd job-alert-bot
-git init
-git add .
-git commit -m "job alert bot"
-gh repo create job-alert-bot --private --source=. --push
-```
-
-Make it **private** — `seen.json` is a log of what you're tracking.
-
-### 3. Add two secrets
-
-Repo → Settings → Secrets and variables → Actions → New repository secret:
-
-| Name | Value |
-|---|---|
-| `TELEGRAM_BOT_TOKEN` | the token from step 1 |
-| `TELEGRAM_CHAT_ID` | the chat ID from step 1 |
-
-### 4. Enable and kick it off
-
-Actions tab → enable workflows → run **Poll job boards** manually.
-
-The first run **baselines instead of blasting** — it marks everything currently
-open as seen and sends you one "bot is live" message. From then on you get a ping
-per genuinely new posting.
-
----
-
-## Tuning
-
-Everything lives in `config.json`.
-
-**Want internship alerts too?** (they're off right now)
-
-```json
-"include_internships": true
-```
-
-**Only India-based roles:**
-
-```json
-"location_include": ["india", "bangalore", "bengaluru", "hyderabad", "pune", "chennai", "gurgaon", "noida"]
-```
-
-**Getting a title you don't want?** Add a pattern to `title_exclude` — they're
-regexes, matched case-insensitively against the job title.
-
-### Ranking and delivery
-
-All alert paths require a software role in the job title. Seniority words
-such as trainee, junior and fresher do not establish the role. Ambiguous
-titles such as Graduate Engineer Trainee are skipped unless the title also
-names a supported software role. Skills in the description cannot override this gate.
-
-Generic software titles in `generic_titles` qualify only when the description
-mentions entry-level hiring or an experience requirement within
-`max_required_years` (default 1). In scheduled runs, roles without an experience signal go to review only.
-Manual runs without `--summaries` also allow explicit junior titles. The parser takes the highest lower bound it finds,
-so review roles with alternative qualifications or preferred skills manually.
-A priority score gives 15 base points, 20 for a preferred title, 25 for a zero-year
-minimum or 15 for a one-year minimum and 8 per matching `priority_skills` entry up to 40.
-This ranks new openings before the individual alert cap. The digest splits at
-Telegram's size limit. Failed batches remain eligible for the next run.
-
-Compact alerts keep the `NEW:` prefix. If your phone automation needs the
-full description, set `compact_alerts` to false. In that mode `jd_max_chars`
-limits the description. Automatic PDF delivery remains enabled by default.
-
-### Telegram actions and matching
-
-Use a dedicated bot in a one-to-one chat. Set `telegram_actions` to false
-if another service uses getUpdates or a webhook. Telegram actions are enabled
-for private chats. Apply opens the form. The next poll handles Resume, Saved,
-Applied, Interview, Rejected, Skipped and skip reasons. Telegram can time out
-the button spinner before the poll. Referral and Email create private drafts
-only. Fill in placeholders before sending. Type `/stats` for totals.
-Forward a canonical LinkedIn job or Naukri job-listings URL as Telegram text
-to bookmark it privately. Email tracking redirects and attachments are ignored.
-Bookmarks do not count as verified openings. No one is contacted automatically.
-
-The optional local MiniLM encoder compares new descriptions with the skill
-profile in assistant_jobs.py. It contributes 20% of the ranking; related skills
-and feedback add small bounded adjustments. Application and interview outcomes
-raise similar matches. Only explicit location and skill skip reasons reduce scores.
-Rejections are recorded without penalties. Mandatory experience and location
-checks precede ranking. Missing employment type is treated as unknown. Explicit
-internships, contracts and part-time roles are filtered out.
-
-Application status and job snapshots are held in SQLite and encrypted with
-Fernet using a key derived from the Telegram bot secret. Only ciphertext goes
-to the Actions cache, never the git ledger. Cache eviction or rotating the bot
-token can lose history. This is not a permanent backup. Normal delivery
-continues without the optional model. To use MiniLM locally install
-`fastembed==0.10.0` and set `SEMANTIC_RANKING=1`.
-
-**Add a company by hand:** find the slug in the board URL
-(`jobs.lever.co/acme/...` → `acme`) and drop it in the right list in `companies.json`.
-
-## Test locally before trusting it
-
-```bash
+git clone https://github.com/Prowin7/JobPulse.git
+cd JobPulse
 pip install -r requirements.txt
-python3 tests/test_bot.py
-python3 tests/test_priorities.py
-python3 poll.py --dry-run       # prints what it would send, sends nothing
-python3 discover.py --dry-run   # runs the dorks, doesn't write companies.json
+python3 poll.py --dry-run
 ```
 
----
+To run your own copy with Telegram alerts, follow the
+[setup and operations guide](docs/OPERATIONS.md).
+
+## Tests
+
+```bash
+python3 tests/test_bot.py              # filters, message splitting, end-to-end alert flow
+python3 -m unittest discover -s tests  # adapters, rotation, ranking, digests, retries
+node --test worker/test.mjs            # Cloudflare Worker (Node 24)
+```
+
+The tests need no network access or credentials. The main Python suites run before
+every scan, so a broken filter fails the run instead of sending bad alerts.
+
+## Project layout
+
+| Path | Purpose |
+|---|---|
+| `poll.py` | Fetch, filter, deduplicate and deliver |
+| `discover.py`, `leads.py` | Find new company boards |
+| `sources.py` | Adapters for Workday, Oracle, Keka, Zoho and others |
+| `boards.py` | Rotation through the board directory |
+| `assistant_jobs.py` | Ranking and encrypted application history |
+| `resume/` | Résumé tailoring and PDF rendering |
+| `worker/`, `telegram_bridge.py` | Optional instant Telegram buttons |
+| `config.json` | Titles, locations, skills and limits |
 
 ## Known limits
 
-- **GitHub's free cron is best-effort.** `*/20` usually lands on time but can slip
-  30–40 min under peak load. Scheduled workflows also auto-disable after 60 days of
-  repo inactivity — the bot's own `seen.json` commits count as activity, so this
-  won't bite you while it's running.
-- **DuckDuckGo rate-limits.** If discovery gets throttled it logs and skips that
-  query. Polling is unaffected, so you keep getting alerts either way.
-- **Coverage is Greenhouse + Lever + Ashby only.** That's most startups and mid-size
-  tech. It does *not* cover Workday, Taleo, SuccessFactors, or LinkedIn-native posts.
-  Workday is doable but every tenant has a different endpoint.
-- **Not every board is public.** Some companies gate their API; those get pruned.
+- **Scans run less often than requested.** The workflow asks for four an hour, but
+  GitHub skips many scheduled runs. From 22 to 30 December 2026 the median gap was
+  about 3 hours 20 minutes.
+- **Some boards can't be read.** In the four latest scans, 245 to 397 of about 2,000 boards
+  failed. Failures are logged, and working boards are unaffected.
+- **Experience is read with text rules.** Unusual wording can be misread. In scheduled
+  runs, roles with no stated experience go to a separate review list.
 
-### India coverage and rotation
+## Credits
 
-Only explicit Indian locations qualify, including remote within India. Generic
-remote, global and APAC listings are excluded. Company headquarters are irrelevant.
-Location matching uses board metadata, city and state patterns and can miss
-unrecognized abbreviations. Experience and title filters still apply.
-
-Each run checks the boards in `companies.json`, a rotating batch of 900 entries
-from `boards/*.txt`, and up to 600 additional recently India-active boards.
-One directory pass takes about 12 successful polls at the initial size.
-The directory is global and includes historical candidates. A listing counts
-toward India coverage only after the live board returns an Indian location.
-Boards are deduplicated by provider and case-insensitive slug. An employer can
-have multiple boards. The Telegram total is per scan, not a unique employer count.
-`rotation.json` stores a cursor and recent India sightings. Do not reset it
-between polls. A failed Telegram delivery leaves the cursor in place for retry.
-
-SmartRecruiters checks country-filtered pages and fetches descriptions for
-candidate titles. Recruitee checks published offers. Run `python tests/test_boards.py`
-to test the adapters, location rules and rotation without network access.
-
-Directory data combines the [LastRound AI ATS directory](https://github.com/fyrosofttech/lastroundai-hiring-data/tree/main/ats-directory)
-([pay transparency study](https://lastroundai.com/blog/salary-transparency-study-2026),
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and
-[moonie0201/ats-directory](https://github.com/moonie0201/ats-directory) (CC0).
-The files retain provider slugs only, filtered for format, deduplicated,
-sorted and split by provider. They are snapshots, with live discovery separate.
-
-### Optional instant Telegram buttons
-
-Keep the scheduled scans on GitHub Actions. On your personal Cloudflare account,
-enable a workers.dev subdomain. In GitHub Actions repository secrets add
-`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (Workers Scripts Edit and
-D1 Edit on this account only). The existing bot token and private chat ID are reused.
-Run **Telegram instant buttons** on master with **deploy**. Check for
-“Worker, D1 and Telegram webhook verified” in the Configure Telegram step.
-Test /stats, Saved and /stats again in your private chat.
-
-The Worker holds a copy of the bot credentials in secret bindings. D1 stores
-job keys, drafts, status, skip reasons and Telegram PDF file IDs. Unmarked
-records expire after 30 days. Existing buttons depend on the restored encrypted
-cache. Resume reuses a delivered PDF or queues generation for a scheduled scan.
-Email and Referral only return text. Apply opens the original URL.
-Run the same workflow with **poll** to restore scheduled handling before
-removing the Worker and its D1 database. This retains pending Telegram updates.
+The board directory combines the
+[LastRound AI ATS directory](https://github.com/fyrosofttech/lastroundai-hiring-data/tree/main/ats-directory)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and
+[moonie0201/ats-directory](https://github.com/moonie0201/ats-directory) (CC0), reduced to
+board names, deduplicated and split by provider.
