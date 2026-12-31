@@ -1,5 +1,5 @@
 {
-  "cursor": 2094,
+  "cursor": 2994,
   "india": {
     "ashby:3y-health": "2026-12-31",
     "ashby:abundant": "2026-12-31",
@@ -843,11 +843,11 @@
     "smartrecruiters:sutherland": "2026-12-31",
     "smartrecruiters:westerndigital": "2026-12-31",
     "smartrecruiters:wnsglobalservices144": "2026-12-31",
-    "workday:adobe": "2026-12-30",
-    "workday:hpe": "2026-12-30",
+    "workday:adobe": "2026-12-31",
+    "workday:hpe": "2026-12-31",
     "workday:ingrammicro": "2026-12-30",
     "workday:mastercard": "2026-12-30",
-    "workday:nttlimited": "2026-12-25",
+    "workday:nttlimited": "2026-12-31",
     "workday:nvidia": "2026-12-31",
     "workday:salesforce": "2026-12-31",
     "yc:yc-india": "2026-12-31",
@@ -874,6 +874,7 @@
     "zoho:ve3": "2026-12-31"
   },
   "workday": {
+    "adobe": 20,
     "hpe": 20,
     "nvidia": 20
   }
