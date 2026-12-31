@@ -1,5 +1,5 @@
 {
-  "cursor": 1194,
+  "cursor": 2094,
   "india": {
     "ashby:3y-health": "2026-12-31",
     "ashby:abundant": "2026-12-31",
@@ -766,6 +766,7 @@
     "lever:peoplegrove": "2026-12-31",
     "lever:perforce": "2026-12-31",
     "lever:pocketfm": "2026-12-31",
+    "lever:popsockets": "2026-12-31",
     "lever:portagepointpartners": "2026-12-31",
     "lever:portcast": "2026-12-31",
     "lever:propelsoftware": "2026-12-31",
@@ -847,7 +848,7 @@
     "workday:ingrammicro": "2026-12-30",
     "workday:mastercard": "2026-12-30",
     "workday:nttlimited": "2026-12-25",
-    "workday:nvidia": "2026-12-30",
+    "workday:nvidia": "2026-12-31",
     "workday:salesforce": "2026-12-31",
     "yc:yc-india": "2026-12-31",
     "zoho:agivant": "2026-12-31",
