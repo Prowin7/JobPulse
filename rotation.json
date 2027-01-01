@@ -1,5 +1,5 @@
 {
-  "cursor": 8394,
+  "cursor": 9294,
   "india": {
     "ashby:3y-health": "2027-01-01",
     "ashby:abundant": "2027-01-01",
@@ -857,6 +857,7 @@
     "workday:nvidia": "2026-12-31",
     "workday:salesforce": "2027-01-01",
     "yc:yc-india": "2027-01-01",
+    "zoho:accuknox": "2027-01-01",
     "zoho:agivant": "2027-01-01",
     "zoho:axiamatic": "2027-01-01",
     "zoho:csc": "2027-01-01",
