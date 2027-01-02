@@ -56,7 +56,9 @@
     "axiamatic": "https://axiamatic.zohorecruit.in/jobs/Careers",
     "ondc": "https://ondc.zohorecruit.in/jobs/Careers",
     "wednesday": "https://wednesday.zohorecruit.in/jobs/Careers",
-    "accuknox": "https://accuknox.zohorecruit.in/jobs/Careers"
+    "accuknox": "https://accuknox.zohorecruit.in/jobs/Careers",
+    "wnygrp": "https://wnygrp.zohorecruit.in/jobs/Careers",
+    "arrise": "https://arrise.zohorecruit.in/jobs/Careers"
   },
   "keka": {
     "metaplore": true,
@@ -81,7 +83,8 @@
     "ihl": true,
     "scrut": true,
     "pramana": true,
-    "pointo": true
+    "pointo": true,
+    "identixweb": true
   },
   "oracle": {
     "oracle": [
@@ -104,7 +107,8 @@
     "indshine": true,
     "myglamm": true,
     "digified": true,
-    "log9materials-talent": true
+    "log9materials-talent": true,
+    "drivetrain": true
   },
   "yc": {
     "yc-india": true
